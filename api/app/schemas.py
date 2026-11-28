@@ -1,0 +1,155 @@
+"""Request and response schemas."""
+
+from datetime import date
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+Meal = Literal["breakfast", "lunch", "snack", "dinner"]
+Goal = Literal["lose", "maintain", "gain", "recomp"]
+
+
+class Credentials(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=128)
+
+
+class UserOut(BaseModel):
+    id: int
+    email: str
+    has_profile: bool
+
+
+class ProfileIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    sex: Literal["M", "F"]
+    birth_date: date
+    weight_kg: float = Field(gt=30, lt=300)
+    height_cm: int = Field(gt=120, lt=230)
+    activity_factor: float = Field(ge=1.2, le=1.9)
+    goal: Goal
+    meals_per_day: int = Field(default=4, ge=2, le=7)
+    restrictions: list[str] = Field(default_factory=list)
+    preferences: list[str] = Field(default_factory=list)
+    va_monthly: float = Field(gt=0, lt=100000)
+    target_use_pct: int = Field(default=90, ge=50, le=100)
+
+
+class ProfileOut(ProfileIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    targets: dict
+
+
+class FoodOut(BaseModel):
+    id: str
+    name: str
+    category: str
+    serving_unit: str
+    kcal: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    edible_fraction: float
+    unit_weight_g: float | None
+    price: dict | None
+
+
+class MenuItemIn(BaseModel):
+    weekday: int = Field(ge=0, le=6)
+    meal: Meal
+    food_id: str
+    quantity: float = Field(gt=0, le=5000)
+
+
+class MenuItemOut(MenuItemIn):
+    id: int
+    food_name: str
+    serving_unit: str
+
+
+class MenuOut(BaseModel):
+    id: int
+    status: str
+    created_by: str
+    note: str | None
+    items: list[MenuItemOut]
+    evaluation: dict
+
+
+class MenuUpdate(BaseModel):
+    items: list[MenuItemIn] = Field(min_length=1, max_length=400)
+
+
+class MealLogIn(BaseModel):
+    day: date
+    meal: Meal
+    done: bool
+
+
+class PurchaseItemIn(BaseModel):
+    item_id: str | None = None
+    description: str = Field(min_length=1, max_length=200)
+    quantity: float | None = Field(default=None, gt=0)
+    unit: Literal["kg", "L", "un"] | None = None
+    total_price: float = Field(ge=0)
+
+
+class PurchaseIn(BaseModel):
+    day: date
+    store: str | None = Field(default=None, max_length=120)
+    total: float = Field(ge=0, lt=100000)
+    paid_with_va: bool = True
+    notes: str | None = None
+    items: list[PurchaseItemIn] = Field(default_factory=list, max_length=200)
+
+
+class PurchaseItemOut(PurchaseItemIn):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+
+class PurchaseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    day: date
+    store: str | None
+    total: float
+    paid_with_va: bool
+    notes: str | None
+    items: list[PurchaseItemOut]
+
+
+class PurchaseCreated(BaseModel):
+    purchase: PurchaseOut
+    alerts: list[str]
+
+
+class VaCreditIn(BaseModel):
+    month: date
+    credited: float = Field(ge=0, lt=100000)
+
+
+class PriceIn(BaseModel):
+    item_id: str
+    product: str = Field(min_length=1, max_length=200)
+    package: str | None = None
+    package_qty: Decimal = Field(gt=0)
+    unit: Literal["kg", "L", "un"]
+    package_price: Decimal = Field(gt=0)
+    reference_date: date
+    source: str = Field(default="Preço informado", max_length=200)
+
+
+class ChatIn(BaseModel):
+    message: str = Field(min_length=1, max_length=4000)
+    conversation_id: int | None = None
+
+
+class ChatOut(BaseModel):
+    conversation_id: int
+    reply: str
+    actions: list[dict]

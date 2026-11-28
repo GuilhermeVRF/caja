@@ -1,0 +1,118 @@
+import json
+from datetime import date
+
+import pytest
+
+from app.agent.tools import AgentContext, ToolError, run_tool
+from app.db import SessionLocal
+from app.models import Profile
+
+
+def test_protected_routes_require_login(client):
+    assert client.get("/api/menu").status_code == 401
+
+
+def test_register_rejects_duplicate_email_and_login_works(client):
+    email = "duplicado@teste.com"
+    client.post("/api/auth/register", json={"email": email, "password": "senha-segura-1"})
+
+    assert client.post("/api/auth/register", json={"email": email, "password": "outra-senha-1"}).status_code == 409
+    assert client.post("/api/auth/login", json={"email": email, "password": "errada-123"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": email.upper(), "password": "senha-segura-1"}).status_code == 200
+
+
+def test_profile_without_onboarding_returns_conflict(client):
+    client.post("/api/auth/register", json={"email": "semperfil@teste.com", "password": "senha-segura-1"})
+
+    assert client.get("/api/menu").status_code == 409
+
+
+def test_profile_creates_starter_menu_that_passes(logged_client):
+    menu = logged_client.get("/api/menu").json()
+
+    assert menu["created_by"] == "template"
+    assert menu["evaluation"]["ok"]
+    assert len({item["weekday"] for item in menu["items"]}) == 7
+
+
+def test_today_and_meal_checkoff(logged_client):
+    day = "2026-11-30"
+    logged_client.put("/api/today/meals", json={"day": day, "meal": "lunch", "done": True})
+
+    today = logged_client.get("/api/today", params={"day": day}).json()
+
+    assert [meal["meal"] for meal in today["meals"]] == ["breakfast", "lunch", "snack", "dinner"]
+    assert next(meal for meal in today["meals"] if meal["meal"] == "lunch")["done"]
+
+
+def test_shopping_list_splits_fresh_and_pantry(logged_client):
+    shopping = logged_client.get("/api/shopping-list").json()
+
+    assert {line["category"] for line in shopping["weekly"]} == {"perishable"}
+    assert "whey" in {line["food_id"] for line in shopping["monthly"]}
+    assert shopping["weekly_fresh_cost"] > 100
+
+
+def test_purchase_updates_balance_and_user_price(logged_client):
+    today = date.today()
+    response = logged_client.post(
+        "/api/purchases",
+        json={
+            "day": today.isoformat(),
+            "store": "Supermercados BH",
+            "total": 120.5,
+            "items": [{"item_id": "frango_peito", "description": "Peito de frango", "quantity": 1, "unit": "kg", "total_price": 25.0}],
+        },
+    )
+
+    assert response.status_code == 201
+    assert any("frango" in alert.lower() for alert in response.json()["alerts"])
+    va = logged_client.get("/api/va").json()
+    assert va["spent"] == 120.5
+    assert va["balance"] == 1150 - 120.5
+    foods = {food["id"]: food for food in logged_client.get("/api/foods").json()}
+    assert foods["frango_peito"]["price"]["unit_price"] == 25.0
+
+
+def test_manual_menu_edit_rejects_unknown_food(logged_client):
+    response = logged_client.put("/api/menu", json={"items": [{"weekday": 0, "meal": "lunch", "food_id": "lagosta", "quantity": 100}]})
+
+    assert response.status_code == 422
+
+
+def test_chat_without_api_key_is_unavailable(logged_client):
+    response = logged_client.post("/api/chat", json={"message": "Oi"})
+
+    assert response.status_code == 503
+    assert "ANTHROPIC_API_KEY" in response.json()["detail"]
+
+
+@pytest.fixture
+def agent_context(logged_client):
+    db = SessionLocal()
+    user_id = logged_client.get("/api/auth/me").json()["id"]
+    yield AgentContext(db=db, profile=db.get(Profile, user_id))
+    db.close()
+
+
+def test_agent_rejects_draft_outside_targets(agent_context):
+    with pytest.raises(ToolError, match="recusado"):
+        run_tool(agent_context, "save_menu_draft", {"items": [{"weekday": 0, "meal": "lunch", "food_id": "arroz", "quantity": 100}], "note": "x"})
+
+
+def test_agent_saves_valid_draft_and_api_applies_it(agent_context, logged_client):
+    menu = json.loads(run_tool(agent_context, "get_menu", {"status": "active"}))
+    items = [dict(zip(menu["items_columns"], row)) for row in menu["items"]]
+
+    result = json.loads(run_tool(agent_context, "save_menu_draft", {"items": items, "note": "Mesmo cardápio"}))
+    agent_context.db.commit()
+
+    assert result["saved"]
+    assert agent_context.actions[0]["type"] == "menu_draft_saved"
+    applied = logged_client.post("/api/menu/draft/apply").json()
+    assert applied["status"] == "active" and applied["created_by"] == "agent"
+
+
+def test_agent_tool_rejects_unknown_food_id(agent_context):
+    with pytest.raises(ToolError, match="desconhecido"):
+        run_tool(agent_context, "evaluate_menu", {"items": [{"weekday": 0, "meal": "lunch", "food_id": "lagosta", "quantity": 1}]})

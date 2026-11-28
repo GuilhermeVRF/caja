@@ -1,0 +1,60 @@
+"""Chat with the Cajá agent."""
+
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+
+from app.agent.runner import AgentUnavailable, run_turn
+from app.models import Conversation
+from app.schemas import ChatIn, ChatOut
+from app.security import CurrentProfile, DbSession
+
+router = APIRouter(prefix="/api/chat", tags=["chat"])
+
+
+@router.post("", response_model=ChatOut)
+def send_message(payload: ChatIn, profile: CurrentProfile, db: DbSession) -> ChatOut:
+    """Send a message to the agent, creating a conversation when none is given."""
+    conversation = _conversation(db, profile.user_id, payload.conversation_id)
+    try:
+        reply, actions = run_turn(db, profile, conversation, payload.message)
+    except AgentUnavailable as error:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from None
+    return ChatOut(conversation_id=conversation.id, reply=reply, actions=actions)
+
+
+def _conversation(db: DbSession, user_id: int, conversation_id: int | None) -> Conversation:
+    if conversation_id is None:
+        conversation = Conversation(user_id=user_id)
+        db.add(conversation)
+        db.commit()
+        return conversation
+    conversation = db.get(Conversation, conversation_id)
+    if conversation is None or conversation.user_id != user_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Conversa não encontrada.")
+    return conversation
+
+
+@router.get("/conversations")
+def list_conversations(profile: CurrentProfile, db: DbSession) -> list[dict]:
+    conversations = db.scalars(
+        select(Conversation).where(Conversation.user_id == profile.user_id).order_by(Conversation.id.desc()).limit(30)
+    )
+    return [{"id": c.id, "title": c.title, "created_at": c.created_at} for c in conversations]
+
+
+@router.get("/conversations/{conversation_id}")
+def read_conversation(conversation_id: int, profile: CurrentProfile, db: DbSession) -> dict:
+    """Return the visible messages (user text and assistant text) of a conversation."""
+    conversation = _conversation(db, profile.user_id, conversation_id)
+    messages = []
+    for message in conversation.messages:
+        text = _visible_text(message.role, message.content)
+        if text:
+            messages.append({"role": message.role, "text": text})
+    return {"id": conversation.id, "title": conversation.title, "messages": messages}
+
+
+def _visible_text(role: str, content: list | str) -> str:
+    if isinstance(content, str):
+        return content.split("\n", 1)[1] if role == "user" and content.startswith("[Hoje:") else content
+    return "\n\n".join(block.get("text", "") for block in content if block.get("type") == "text").strip()
