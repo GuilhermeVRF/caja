@@ -1,0 +1,160 @@
+{
+  "_meta": {
+    "descricao": "Cardápio semanal-base. Quantidades no peso COMO COMPRADO (com osso/casca); ovo em unidades; leite e óleo em ml. 'PROTEINA_ALMOCO' e 'PROTEINA_JANTAR' são trocadas pela rotação do dia.",
+    "metas": {
+      "kcal": {
+        "alvo": 2650,
+        "min": 2520,
+        "max": 2780
+      },
+      "prot_g": {
+        "alvo": 135,
+        "min": 135,
+        "max": 165
+      },
+      "carb_g": {
+        "alvo": 370,
+        "min": 330,
+        "max": 410
+      },
+      "gord_g": {
+        "alvo": 70,
+        "min": 60,
+        "max": 85
+      }
+    },
+    "metas_nota": "kcal ±5% da manutenção; proteína 1,8–2,2 g/kg (75 kg); gordura ≥0,8 g/kg; carboidrato completa as calorias."
+  },
+  "refeicoes_base": {
+    "cafe_da_manha": {
+      "horario": "07:00",
+      "itens": {
+        "pao_frances": 100,
+        "ovo": 2,
+        "manteiga": 5,
+        "banana": 140,
+        "leite": 200,
+        "cafe": 10
+      }
+    },
+    "almoco": {
+      "horario": "12:30",
+      "itens": {
+        "arroz": 90,
+        "feijao": 50,
+        "PROTEINA_ALMOCO": 1,
+        "LEGUME_ALMOCO": 150,
+        "alface": 40,
+        "tomate": 70,
+        "cebola": 20,
+        "alho": 5,
+        "oleo": 8,
+        "sal": 3
+      }
+    },
+    "lanche_pos_treino": {
+      "horario": "17:30",
+      "itens": {
+        "whey": 30,
+        "leite": 200,
+        "banana": 140,
+        "creatina": 5
+      }
+    },
+    "jantar": {
+      "horario": "20:30",
+      "itens": {
+        "arroz": 80,
+        "feijao": 50,
+        "PROTEINA_JANTAR": 1,
+        "LEGUME_JANTAR": 150,
+        "cebola": 20,
+        "alho": 5,
+        "oleo": 8,
+        "sal": 3,
+        "laranja": 200
+      }
+    }
+  },
+  "rotacao_semanal": [
+    {
+      "dia": "segunda",
+      "PROTEINA_ALMOCO": {
+        "frango_peito": 170
+      },
+      "PROTEINA_JANTAR": {
+        "ovo": 3,
+        "mussarela": 30
+      },
+      "LEGUME_ALMOCO": "cenoura",
+      "LEGUME_JANTAR": "abobora"
+    },
+    {
+      "dia": "terca",
+      "PROTEINA_ALMOCO": {
+        "acem": 150
+      },
+      "PROTEINA_JANTAR": {
+        "frango_coxa": 220
+      },
+      "LEGUME_ALMOCO": "chuchu",
+      "LEGUME_JANTAR": "repolho"
+    },
+    {
+      "dia": "quarta",
+      "PROTEINA_ALMOCO": {
+        "frango_peito": 170
+      },
+      "PROTEINA_JANTAR": {
+        "figado": 130
+      },
+      "LEGUME_ALMOCO": "beterraba",
+      "LEGUME_JANTAR": "batata"
+    },
+    {
+      "dia": "quinta",
+      "PROTEINA_ALMOCO": {
+        "pernil": 150
+      },
+      "PROTEINA_JANTAR": {
+        "frango_peito": 170
+      },
+      "LEGUME_ALMOCO": "abobora",
+      "LEGUME_JANTAR": "cenoura"
+    },
+    {
+      "dia": "sexta",
+      "PROTEINA_ALMOCO": {
+        "frango_peito": 170
+      },
+      "PROTEINA_JANTAR": {
+        "musculo": 150
+      },
+      "LEGUME_ALMOCO": "repolho",
+      "LEGUME_JANTAR": "mandioca"
+    },
+    {
+      "dia": "sabado",
+      "PROTEINA_ALMOCO": {
+        "acem": 150
+      },
+      "PROTEINA_JANTAR": {
+        "frango_coxa": 220
+      },
+      "LEGUME_ALMOCO": "cenoura",
+      "LEGUME_JANTAR": "chuchu"
+    },
+    {
+      "dia": "domingo",
+      "PROTEINA_ALMOCO": {
+        "frango_peito": 170
+      },
+      "PROTEINA_JANTAR": {
+        "ovo": 3,
+        "mussarela": 30
+      },
+      "LEGUME_ALMOCO": "beterraba",
+      "LEGUME_JANTAR": "abobora"
+    }
+  ]
+}

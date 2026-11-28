@@ -1,0 +1,42 @@
+item_id,produto,embalagem,qtd_embalagem,unidade,preco_embalagem,preco_por_unidade_base,estatistica,fonte,data_referencia,url
+arroz,Arroz Agulhinha BH Premium Tipo 1,pacote 5kg,5,kg,21.80,4.36,oferta folheto,Supermercados BH - folheto Varejo MG,2026-11-30 (validade),https://www.supermercadosbh.com.br/folhetos
+arroz_alt,Arroz Branco Tia Jú Tipo 1,pacote 5kg,5,kg,20.74,4.15,mediana,Mercado Mineiro (supermercados BH/RMBH),2026-11-27,https://mercadomineiro.com.br/pesquisa/supermercado/produto/2486
+feijao,Feijão Carioca Camil,pacote 1kg,1,kg,7.99,7.99,mediana,Mercado Mineiro (supermercados BH/RMBH),2026-11-27,https://mercadomineiro.com.br/pesquisa/supermercado/produto/2524
+macarrao,Macarrão Santa Amália Sêmola,pacote 500g,0.5,kg,3.49,6.98,mediana,Mercado Mineiro (supermercados BH/RMBH),2026-11-27,https://mercadomineiro.com.br/pesquisa/supermercado/produto/2681
+leite,Leite Integral Italac,caixa 1L,1,L,4.89,4.89,mediana,Mercado Mineiro (supermercados BH/RMBH),2026-11-27,https://mercadomineiro.com.br/pesquisa/supermercado/produto/2943
+cafe,Café BH,pacote 500g,0.5,kg,15.98,31.96,oferta folheto,Supermercados BH - site/folheto,2026-11-27,https://www.supermercadosbh.com.br
+oleo,Óleo de Soja Liza,garrafa 900ml,0.9,L,8.29,9.21,mediana,Mercado Mineiro (supermercados BH/RMBH),2026-11-27,https://mercadomineiro.com.br/pesquisa/supermercado/produto/2912
+manteiga,Manteiga BH com sal,pote 200g,0.2,kg,7.98,39.90,oferta folheto,Supermercados BH - folheto Varejo MG,2026-11-30 (validade),https://www.supermercadosbh.com.br/folhetos
+sal,Sal Refinado Globo,pacote 1kg,1,kg,2.54,2.54,mediana,Mercado Mineiro (supermercados BH/RMBH),2026-11-27,https://mercadomineiro.com.br/pesquisa/supermercado/produto/2782
+molho_tomate,Molho de Tomate Pomarola,sachê 300g,0.3,kg,3.59,11.97,mediana,Mercado Mineiro (supermercados BH/RMBH),2026-11-27,https://mercadomineiro.com.br/pesquisa/supermercado/produto/3270
+mussarela,Queijo Mussarela Fatiado Itambé,bandeja 150g,0.15,kg,9.99,66.60,mediana,Mercado Mineiro (supermercados BH/RMBH),2026-11-27,https://mercadomineiro.com.br/pesquisa/supermercado/produto/4172
+iogurte,Iogurte Natural BH,pote 400g,0.4,kg,6.98,17.45,oferta folheto,Supermercados BH - folheto Varejo MG,2026-11-30 (validade),https://www.supermercadosbh.com.br/folhetos
+pao_frances,Pão francês,kg,1,kg,19.50,19.50,preço médio,DIEESE/Conab - Cesta Básica Belo Horizonte,2026-10,https://www.dieese.org.br/cesta/
+frango_peito,Peito de frango resfriado (com osso),kg,1,kg,15.99,15.99,mediana,Mercado Mineiro - Carnes (46 lojas BH),2026-11-25,https://mercadomineiro.com.br/pesquisa/carnes-pesquisa-precos
+frango_file,Filé de peito de frango,kg,1,kg,24.99,24.99,mediana,Mercado Mineiro - Carnes (46 lojas BH),2026-11-25,https://mercadomineiro.com.br/pesquisa/carnes-pesquisa-precos
+frango_coxa,Coxa e sobrecoxa resfriada,kg,1,kg,13.89,13.89,mediana,Mercado Mineiro - Carnes (46 lojas BH),2026-11-25,https://mercadomineiro.com.br/pesquisa/carnes-pesquisa-precos
+frango_inteiro,Frango inteiro resfriado,kg,1,kg,12.65,12.65,mediana,Mercado Mineiro - Carnes (46 lojas BH),2026-11-25,https://mercadomineiro.com.br/pesquisa/carnes-pesquisa-precos
+acem,Acém bovino,kg,1,kg,39.99,39.99,mediana,Mercado Mineiro - Carnes (46 lojas BH),2026-11-25,https://mercadomineiro.com.br/pesquisa/carnes-pesquisa-precos
+patinho,Patinho bovino (pedaço),kg,1,kg,49.99,49.99,mediana,Mercado Mineiro - Carnes (46 lojas BH),2026-11-25,https://mercadomineiro.com.br/pesquisa/carnes-pesquisa-precos
+musculo,Músculo bovino,kg,1,kg,40.00,40.00,mediana,Mercado Mineiro - Carnes (46 lojas BH),2026-11-25,https://mercadomineiro.com.br/pesquisa/carnes-pesquisa-precos
+figado,Fígado bovino,kg,1,kg,21.99,21.99,mediana,Mercado Mineiro - Carnes (44 lojas BH),2026-11-25,https://mercadomineiro.com.br/pesquisa/carnes-pesquisa-precos
+pernil,Pernil suíno sem osso,kg,1,kg,22.39,22.39,mediana,Mercado Mineiro - Carnes (46 lojas BH),2026-11-25,https://mercadomineiro.com.br/pesquisa/carnes-pesquisa-precos
+lombo,Lombo suíno inteiro,kg,1,kg,26.98,26.98,mediana,Mercado Mineiro - Carnes (45 lojas BH),2026-11-25,https://mercadomineiro.com.br/pesquisa/carnes-pesquisa-precos
+ovos,Ovos brancos,dúzia,12,un,8.98,0.75,mediana,Mercado Mineiro - Sacolão (BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+banana,Banana prata,kg,1,kg,4.99,4.99,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+laranja,Laranja pera rio,kg,1,kg,3.99,3.99,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+mamao,Mamão havaí,kg,1,kg,7.99,7.99,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+batata,Batata,kg,1,kg,4.99,4.99,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+mandioca,Mandioca,kg,1,kg,3.99,3.99,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+cenoura,Cenoura,kg,1,kg,4.99,4.99,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+abobora,Abóbora moranga,kg,1,kg,3.98,3.98,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+chuchu,Chuchu,kg,1,kg,3.99,3.99,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+beterraba,Beterraba,kg,1,kg,3.99,3.99,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+repolho,Repolho,kg,1,kg,3.99,3.99,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+tomate,Tomate,kg,1,kg,9.99,9.99,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+cebola,Cebola branca,kg,1,kg,9.98,9.98,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+alface,Alface americana,unidade (~300g),1,un,5.99,5.99,mediana,Mercado Mineiro - Sacolão (19 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+couve,Couve (maço),maço (~200g),1,un,3.98,3.98,mediana,Mercado Mineiro - Sacolão (21 lojas BH),2026-10-22,https://mercadomineiro.com.br/pesquisa/sacolao-pesquisa-precos
+alho,Alho nacional,kg,1,kg,34.66,34.66,"estimativa (Ceasa R$17,33 x 2)",CeasaMinas - boletim semanal Seapa-MG,2026-11-06,https://www.mg.gov.br/system/files/media/agricultura/documento_detalhado/2026/dados-conjunturais/boletim-semanal-de-precos-hortalicas/precos-hortalicas-semanal-26-10-26-1.pdf
+whey,Whey Protein Concentrado 80% Growth,pacote 1kg,1,kg,190.00,190.00,preço online,Magazine Luiza (busca web),2026-11,https://www.magazineluiza.com.br/busca/growth+/
+creatina,Creatina Monohidratada Max Titanium,pote 300g,0.3,kg,45.29,150.97,menor preço online,"Buscapé (média 40 dias R$44,60)",2026-11,https://www.buscape.com.br/suplementos/creatina-max-titanium-300g
