@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Documentação de planejamento e dados pessoais ficam fora do repositório público
+docs/
+data/perfil.json
