@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type ProfileInput } from "../api";
+import { InstallButton } from "../components/InstallButton";
 import { ProfileForm } from "../components/ProfileForm";
 import { ErrorBox, Loading, useToast } from "../components/ui";
 import { int } from "../format";
@@ -34,9 +35,12 @@ export function ProfilePage() {
           <p className="eyebrow">Perfil</p>
           <h1>{input.name}</h1>
         </div>
-        <button className="btn ghost small" onClick={logout}>
-          Sair
-        </button>
+        <div className="row">
+          <InstallButton />
+          <button className="btn ghost small" onClick={logout}>
+            Sair
+          </button>
+        </div>
       </div>
 
       <section className="card stack">

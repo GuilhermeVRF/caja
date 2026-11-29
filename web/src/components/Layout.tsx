@@ -33,15 +33,6 @@ export function Layout() {
       </aside>
 
       <main className="main">
-        <div className="mobile-topbar">
-          <Brand />
-          <div className="row">
-            <InstallButton />
-            <NavLink to="/perfil" className="icon-btn" aria-label="Perfil">
-              <UserIcon />
-            </NavLink>
-          </div>
-        </div>
         <Outlet />
       </main>
 

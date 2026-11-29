@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { api, type ShoppingLine } from "../api";
 import { CheckIcon } from "../components/icons";
 import { PurchaseForm, type PurchasePrefill } from "../components/PurchaseForm";
-import { ErrorBox, Loading } from "../components/ui";
-import { brl, CATEGORY_LABELS, displayName, monthStart, num, purchaseAmount } from "../format";
+import { ErrorBox, Loading, Progress } from "../components/ui";
+import { brl, CATEGORY_LABELS, displayName, monthStart, purchaseAmount } from "../format";
 
 type Tab = "weekly" | "monthly";
 
@@ -67,14 +67,19 @@ export function ShoppingPage() {
       estimated_price: costOf(line),
     }));
 
+  const checkedCount = lines.filter((line) => checked.has(line.food_id)).length;
+  const quantityOf = (line: ShoppingLine) => {
+    if (tab === "monthly" && line.packages_per_month && line.package) {
+      return `${Math.max(1, Math.ceil(line.packages_per_month - 0.05))} × ${line.package}`;
+    }
+    return purchaseAmount(amountOf(line), line.unit);
+  };
+
   return (
     <div className="page">
       <div className="page-header">
-        <div>
-          <p className="eyebrow">Lista de compras</p>
-          <h1>Compras</h1>
-        </div>
-        <button className="btn small" onClick={() => setRegistering(true)}>
+        <h1>Compras</h1>
+        <button className="btn ghost small" onClick={() => setRegistering(true)}>
           Registrar compra
         </button>
       </div>
@@ -88,70 +93,48 @@ export function ShoppingPage() {
         </button>
       </div>
 
-      <section className="card hero row between">
-        <div>
-          <span className="sub">Estimativa {tab === "weekly" ? "da semana" : "do mês"}</span>
-          <div className="big">{brl(total)}</div>
-        </div>
-        <div style={{ textAlign: "right" }}>
-          <span className="sub">Falta comprar</span>
-          <div className="strong" style={{ fontSize: "1.2rem" }}>
-            {brl(remaining)}
-          </div>
-        </div>
+      <section className="card hero stack" style={{ gap: 10 }}>
+        <span className="sub">Falta comprar</span>
+        <span className="big">{brl(remaining)}</span>
+        <Progress value={checkedCount} max={lines.length} />
+        <span className="sub small">
+          {checkedCount} de {lines.length} itens · estimativa de {brl(total)}
+        </span>
       </section>
 
       {Object.entries(groups).map(([category, categoryLines]) => (
-        <section key={category} className="card">
-          <div className="card-header">
-            <h2>{CATEGORY_LABELS[category] ?? category}</h2>
-            <span className="muted small strong">{brl(categoryLines.reduce((sum, line) => sum + costOf(line), 0))}</span>
-          </div>
-          {categoryLines.map((line) => {
-            const isChecked = checked.has(line.food_id);
-            return (
-              <div
-                key={line.food_id}
-                className={`shop-item ${isChecked ? "checked" : ""}`}
-                role="checkbox"
-                aria-checked={isChecked}
-                tabIndex={0}
-                onClick={() => toggle(line.food_id)}
-                onKeyDown={(event) => (event.key === " " || event.key === "Enter") && (event.preventDefault(), toggle(line.food_id))}
-              >
-                <span className="check" aria-hidden="true" aria-checked={isChecked}>
-                  <CheckIcon />
-                </span>
-                <span className="shop-name">
-                  <span className="strong">{displayName(line.name)}</span>
-                  {line.product && line.category !== "perishable" && (
-                    <span className="product">
-                      {line.product}
-                      {tab === "monthly" && line.packages_per_month ? ` · ${num(line.packages_per_month)} emb.` : ""}
-                    </span>
-                  )}
-                </span>
-                <span style={{ textAlign: "right" }}>
-                  <span className="strong">{purchaseAmount(amountOf(line), line.unit)}</span>
-                  <span className="muted small" style={{ display: "block" }}>
-                    {brl(costOf(line))}
+        <section key={category} className="stack" style={{ gap: 16 }}>
+          <p className="section-label">{CATEGORY_LABELS[category] ?? category}</p>
+          <div className="group">
+            {categoryLines.map((line) => {
+              const isChecked = checked.has(line.food_id);
+              return (
+                <div
+                  key={line.food_id}
+                  className={`group-row ${isChecked ? "checked" : ""}`}
+                  role="checkbox"
+                  aria-checked={isChecked}
+                  tabIndex={0}
+                  onClick={() => toggle(line.food_id)}
+                  onKeyDown={(event) => (event.key === " " || event.key === "Enter") && (event.preventDefault(), toggle(line.food_id))}
+                >
+                  <span className="check small" aria-hidden="true" aria-checked={isChecked}>
+                    <CheckIcon />
                   </span>
-                </span>
-              </div>
-            );
-          })}
+                  <span className="grow title">{displayName(line.name)}</span>
+                  <span className="meta">{quantityOf(line)}</span>
+                </div>
+              );
+            })}
+          </div>
         </section>
       ))}
 
       {checked.size > 0 && (
-        <button className="btn ghost" onClick={clear}>
+        <button className="link-btn" style={{ justifySelf: "center" }} onClick={clear}>
           Desmarcar tudo
         </button>
       )}
-      <p className="muted small">
-        Preços de referência de Belo Horizonte (folheto do Supermercados BH, Mercado Mineiro e DIEESE). Ao registrar compras com
-        itens, seus preços reais passam a valer.
-      </p>
 
       {registering && <PurchaseForm prefill={prefill} onClose={() => setRegistering(false)} />}
     </div>

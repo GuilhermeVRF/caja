@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api";
-import { TrashIcon } from "../components/icons";
+import { ChevronIcon, TrashIcon } from "../components/icons";
 import { PurchaseForm } from "../components/PurchaseForm";
 import { ErrorBox, Loading, Progress, Sheet, useToast } from "../components/ui";
 import { brl, CATEGORY_LABELS, monthName, monthStart } from "../format";
@@ -17,6 +17,7 @@ export function VaPage() {
   const [month, setMonth] = useState(monthStart(new Date()));
   const [registering, setRegistering] = useState(false);
   const [editingCredit, setEditingCredit] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const va = useQuery({ queryKey: ["va", month], queryFn: () => api.va(month) });
   const purchases = useQuery({ queryKey: ["purchases", month], queryFn: () => api.purchases(month) });
   const remove = useMutation({
@@ -32,6 +33,7 @@ export function VaPage() {
 
   const data = va.data;
   const over = data.projected_spend > data.credited;
+  const leftover = data.credited - data.projected_spend;
   const breakdown = Object.entries(data.breakdown).sort((a, b) => b[1] - a[1]);
 
   return (
@@ -43,89 +45,86 @@ export function VaPage() {
         </div>
         <div className="row">
           <button className="icon-btn" aria-label="Mês anterior" onClick={() => setMonth(shiftMonth(month, -1))}>
-            ‹
+            <ChevronIcon style={{ transform: "rotate(180deg)" }} />
           </button>
           <button className="icon-btn" aria-label="Próximo mês" onClick={() => setMonth(shiftMonth(month, 1))}>
-            ›
+            <ChevronIcon />
           </button>
         </div>
       </div>
 
-      <section className="card hero stack" style={{ gap: 12 }}>
-        <span className="sub">Saldo disponível</span>
+      <section className="card hero stack" style={{ gap: 10 }}>
+        <span className="sub">Saldo</span>
         <span className="big">{brl(data.balance)}</span>
         <Progress value={data.spent} max={data.credited} tone={over ? "over" : undefined} />
-        <div className="row between sub small">
-          <span>{brl(data.spent)} gastos</span>
-          <button className="pill" style={{ border: 0, cursor: "pointer" }} onClick={() => setEditingCredit(true)}>
-            de {brl(data.credited)} ✎
+        <span className="sub small">
+          {brl(data.spent)} gastos de{" "}
+          <button className="link-btn" style={{ color: "inherit", textDecoration: "underline" }} onClick={() => setEditingCredit(true)}>
+            {brl(data.credited)}
           </button>
-        </div>
+        </span>
       </section>
 
-      {data.alerts.map((alert) => (
-        <div key={alert} className="error">
-          {alert}
-        </div>
-      ))}
+      {data.spent > 0 && (
+        <p className={over ? "error" : "muted"} style={{ padding: over ? undefined : "0 4px" }}>
+          {over
+            ? `No ritmo atual, o gasto chega a ${brl(data.projected_spend)}, acima do VA.`
+            : `No ritmo atual, sobram ${brl(leftover)} no fim do mês.`}
+        </p>
+      )}
 
-      <div className="grid-2">
-        <section className="card stack">
-          <h2>Ritmo do mês</h2>
-          <Stat label="Projeção de gasto" value={brl(data.projected_spend)} tone={over ? "warn" : "ok"} />
-          {data.planned_monthly_cost !== null && <Stat label="Planejado pelo cardápio" value={brl(data.planned_monthly_cost)} />}
-          <Stat label="Dias decorridos" value={`${data.elapsed_days} de ${data.days_in_month}`} />
-        </section>
-        <section className="card stack">
-          <h2>Por categoria</h2>
-          {breakdown.length === 0 && <p className="muted small">Registre compras com itens para ver a divisão.</p>}
-          {breakdown.map(([category, value]) => (
-            <div key={category} className="stack" style={{ gap: 4 }}>
-              <div className="row between small">
-                <span className="strong">{CATEGORY_LABELS[category] ?? category}</span>
-                <span>{brl(value)}</span>
-              </div>
-              <Progress value={value} max={data.spent || 1} />
-            </div>
-          ))}
-        </section>
+      <div className="row between">
+        <p className="section-label" style={{ margin: "0 4px" }}>
+          Compras
+        </p>
+        <button className="link-btn" onClick={() => setRegistering(true)}>
+          + Registrar
+        </button>
       </div>
-
-      <section className="card">
-        <div className="card-header">
-          <h2>Compras</h2>
-          <button className="btn small" onClick={() => setRegistering(true)}>
-            Registrar
-          </button>
-        </div>
+      <div className="group">
         {purchases.data?.length === 0 && (
           <div className="empty">
             <span>Nenhuma compra neste mês.</span>
-            <span className="small">Você também pode contar ao assistente: "gastei R$ 120 no BH hoje".</span>
+            <span className="small">Dica: conte ao assistente "gastei R$ 120 no BH hoje".</span>
           </div>
         )}
         {purchases.data?.map((purchase) => (
-          <div key={purchase.id} className="list-row">
-            <div>
-              <span className="strong">{purchase.store ?? "Compra"}</span>
-              <span className="muted small" style={{ display: "block" }}>
-                {new Date(`${purchase.day}T12:00:00`).toLocaleDateString("pt-BR")} · {purchase.items.length} itens
+          <div key={purchase.id} className="group-row">
+            <span className="grow">
+              <span className="title">{purchase.store ?? "Compra"}</span>
+              <span className="meta" style={{ display: "block" }}>
+                {new Date(`${purchase.day}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "short" })}
                 {!purchase.paid_with_va && " · fora do VA"}
               </span>
-            </div>
-            <div className="row">
-              <span className="strong">{brl(Number(purchase.total))}</span>
-              <button
-                className="icon-btn"
-                aria-label="Remover compra"
-                onClick={() => window.confirm("Remover esta compra?") && remove.mutate(purchase.id)}
-              >
-                <TrashIcon width={18} height={18} />
-              </button>
-            </div>
+            </span>
+            <span className="title">{brl(Number(purchase.total))}</span>
+            <button
+              className="icon-btn"
+              aria-label="Remover compra"
+              style={{ color: "var(--muted)" }}
+              onClick={() => window.confirm("Remover esta compra?") && remove.mutate(purchase.id)}
+            >
+              <TrashIcon width={16} height={16} />
+            </button>
           </div>
         ))}
-      </section>
+      </div>
+
+      <button className="summary-line" aria-expanded={showDetails} onClick={() => setShowDetails(!showDetails)}>
+        <span className="strong">Detalhes do mês</span>
+        <ChevronIcon width={18} height={18} className={`chevron ${showDetails ? "open" : ""}`} />
+      </button>
+      {showDetails && (
+        <section className="card stack">
+          <Stat label="Projeção de gasto" value={brl(data.projected_spend)} />
+          {data.planned_monthly_cost !== null && <Stat label="Planejado pelo cardápio" value={brl(data.planned_monthly_cost)} />}
+          <Stat label="Dias decorridos" value={`${data.elapsed_days} de ${data.days_in_month}`} />
+          {breakdown.length > 0 && <p className="section-label" style={{ margin: "8px 0 0" }}>Por categoria</p>}
+          {breakdown.map(([category, value]) => (
+            <Stat key={category} label={CATEGORY_LABELS[category] ?? category} value={brl(value)} />
+          ))}
+        </section>
+      )}
 
       {registering && <PurchaseForm onClose={() => setRegistering(false)} />}
       {editingCredit && <CreditSheet month={month} current={data.credited} onClose={() => setEditingCredit(false)} />}
@@ -133,11 +132,11 @@ export function VaPage() {
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: "ok" | "warn" }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="row between">
       <span className="muted">{label}</span>
-      {tone ? <span className={`pill ${tone}`}>{value}</span> : <span className="strong">{value}</span>}
+      <span className="strong">{value}</span>
     </div>
   );
 }

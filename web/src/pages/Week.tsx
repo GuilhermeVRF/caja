@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Evaluation, type Food, type Meal, type Menu, type MenuItem } from "../api";
-import { EditIcon, PlusIcon, TrashIcon } from "../components/icons";
+import { ChevronIcon, EditIcon, PlusIcon, TrashIcon } from "../components/icons";
 import { ErrorBox, Loading, Progress, useToast } from "../components/ui";
-import { brl, int, MEAL_LABELS, MEAL_ORDER, mondayIndex, quantity, WEEKDAYS, WEEKDAYS_SHORT } from "../format";
+import { brl, displayName, int, MEAL_LABELS, MEAL_ORDER, mondayIndex, quantity, WEEKDAYS, WEEKDAYS_SHORT } from "../format";
 
 const CREATED_BY: Record<Menu["created_by"], string> = {
   template: "Cardápio inicial",
@@ -16,6 +16,7 @@ export function WeekPage() {
   const toast = useToast();
   const [weekday, setWeekday] = useState(mondayIndex(new Date()));
   const [editing, setEditing] = useState<MenuItem[] | null>(null);
+  const [openMeal, setOpenMeal] = useState<Meal | null>("breakfast");
   const menu = useQuery({ queryKey: ["menu", "active"], queryFn: () => api.menu("active") });
   const draft = useQuery({ queryKey: ["menu", "draft"], queryFn: api.draftMenu });
   const foods = useQuery({ queryKey: ["foods"], queryFn: api.foods, enabled: editing !== null });
@@ -38,7 +39,6 @@ export function WeekPage() {
   const items = editing ?? menu.data.items;
   const dayItems = items.filter((item) => item.weekday === weekday);
   const evaluation = menu.data.evaluation;
-  const day = evaluation.days[weekday];
 
   const updateItem = (target: MenuItem, quantityValue: number | null) =>
     setEditing((current) =>
@@ -50,6 +50,8 @@ export function WeekPage() {
       ...(current ?? []),
       { weekday, meal, food_id: food.id, food_name: food.name, serving_unit: food.serving_unit, quantity: food.serving_unit === "un" ? 1 : 100 },
     ]);
+
+  const todayIndex = mondayIndex(new Date());
 
   return (
     <div className="page">
@@ -68,7 +70,7 @@ export function WeekPage() {
             </button>
           </div>
         ) : (
-          <button className="btn secondary small" onClick={() => setEditing(menu.data.items.map((item) => ({ ...item })))}>
+          <button className="btn ghost small" onClick={() => setEditing(menu.data.items.map((item) => ({ ...item })))}>
             <EditIcon width={16} height={16} /> Editar
           </button>
         )}
@@ -89,97 +91,110 @@ export function WeekPage() {
 
       <div className="chips" role="group" aria-label="Dia da semana">
         {WEEKDAYS_SHORT.map((label, index) => (
-          <button key={label} className="chip" aria-pressed={index === weekday} onClick={() => setWeekday(index)}>
+          <button
+            key={label}
+            className={`chip ${index === todayIndex ? "today" : ""}`}
+            aria-pressed={index === weekday}
+            aria-label={WEEKDAYS[index]}
+            onClick={() => setWeekday(index)}
+          >
             {label}
-            <small>{int(evaluation.days[index].kcal)}</small>
           </button>
         ))}
       </div>
 
-      <div className="row between">
-        <h2>{WEEKDAYS[weekday]}</h2>
-        <span className="muted small strong">
-          {int(day.kcal)} kcal · {int(day.protein_g)} g prot · {brl(day.cost)}
-        </span>
-      </div>
-
-      <div className="grid-2" style={{ alignItems: "start" }}>
+      <div className="group">
         {MEAL_ORDER.map((meal) => {
           const mealItems = dayItems.filter((item) => item.meal === meal);
           if (!mealItems.length && !editing) return null;
+          const isOpen = editing !== null || openMeal === meal;
           return (
-            <article key={meal} className="card meal">
-              <h3>{MEAL_LABELS[meal]}</h3>
-              <ul className="item-list">
-                {mealItems.map((item, index) => (
-                  <li key={`${item.food_id}-${index}`}>
-                    <span>{item.food_name}</span>
-                    {editing ? (
-                      <span className="stepper">
-                        <input
-                          className="input"
-                          type="number"
-                          inputMode="decimal"
-                          min={0}
-                          value={item.quantity}
-                          aria-label={`Quantidade de ${item.food_name}`}
-                          onChange={(event) => updateItem(item, Number(event.target.value) || item.quantity)}
-                        />
-                        <span className="muted small">{item.serving_unit}</span>
-                        <button className="icon-btn" aria-label={`Remover ${item.food_name}`} onClick={() => updateItem(item, null)}>
-                          <TrashIcon width={18} height={18} />
-                        </button>
-                      </span>
-                    ) : (
-                      <span className="qty">{quantity(item.quantity, item.serving_unit)}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              {editing && foods.data && <AddFood foods={foods.data} onAdd={(food) => addItem(meal, food)} />}
-            </article>
+            <div key={meal}>
+              <button className="group-row" aria-expanded={isOpen} onClick={() => setOpenMeal(isOpen ? null : meal)}>
+                <span className="grow title">{MEAL_LABELS[meal]}</span>
+                <span className="meta">{mealItems.length} {mealItems.length === 1 ? "item" : "itens"}</span>
+                <ChevronIcon width={18} height={18} className={`chevron ${isOpen ? "open" : ""}`} />
+              </button>
+              {isOpen && (
+                <div className="group-details" style={{ paddingLeft: 16 }}>
+                  {mealItems.map((item, index) => (
+                    <div key={`${item.food_id}-${index}`} className="row between" style={{ padding: "4px 0" }}>
+                      <span>{displayName(item.food_name ?? "")}</span>
+                      {editing ? (
+                        <span className="stepper">
+                          <input
+                            className="input"
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            value={item.quantity}
+                            aria-label={`Quantidade de ${item.food_name}`}
+                            onChange={(event) => updateItem(item, Number(event.target.value) || item.quantity)}
+                          />
+                          <span className="muted small">{item.serving_unit}</span>
+                          <button className="icon-btn" aria-label={`Remover ${item.food_name}`} onClick={() => updateItem(item, null)}>
+                            <TrashIcon width={18} height={18} />
+                          </button>
+                        </span>
+                      ) : (
+                        <span className="muted">{quantity(item.quantity, item.serving_unit)}</span>
+                      )}
+                    </div>
+                  ))}
+                  {editing && foods.data && <AddFood foods={foods.data} onAdd={(food) => addItem(meal, food)} />}
+                </div>
+              )}
+            </div>
           );
         })}
       </div>
-      {editing && <p className="muted small">Quantidades em peso cru, como comprado (com osso ou casca). O custo e os macros são recalculados ao salvar.</p>}
+      {editing && <p className="muted small">Quantidades em peso cru, como comprado. Macros e custo são recalculados ao salvar.</p>}
     </div>
   );
 }
 
 function WeekSummary({ evaluation }: { evaluation: Evaluation }) {
+  const [open, setOpen] = useState(false);
   const rows = [
     { key: "kcal", label: "Calorias", unit: "kcal" },
     { key: "protein_g", label: "Proteína", unit: "g" },
-    { key: "carbs_g", label: "Carbo", unit: "g" },
+    { key: "carbs_g", label: "Carboidrato", unit: "g" },
     { key: "fat_g", label: "Gordura", unit: "g" },
   ] as const;
   return (
-    <section className="card stack" style={{ gap: 12 }}>
-      <div className="row between">
-        <h2>Média do dia</h2>
-        <span className={`pill ${evaluation.ok ? "ok" : "warn"}`}>{evaluation.ok ? "Dentro das metas" : "Fora das metas"}</span>
-      </div>
-      {rows.map(({ key, label, unit }) => {
-        const check = evaluation.checks[key];
-        return (
-          <div key={key} className="stack" style={{ gap: 4 }}>
-            <div className="row between small">
-              <span className="strong">{label}</span>
-              <span className="muted">
-                {int(check.value)} {unit} · meta {int(check.min)}–{int(check.max)}
-              </span>
-            </div>
-            <Progress value={check.value} max={check.max} tone={check.ok ? "ok" : "over"} />
-          </div>
-        );
-      })}
-      <div className="row between" style={{ paddingTop: 4 }}>
-        <span className="strong">{brl(evaluation.weekly_cost)}/semana</span>
-        <span className={`pill ${evaluation.within_budget ? "ok" : "warn"}`}>
-          {brl(evaluation.monthly_cost)}/mês · {int((evaluation.budget_share ?? 0) * 100)}% do limite
+    <div className="stack" style={{ gap: 8 }}>
+      <button className="summary-line" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span>
+          <span className={`status-dot ${evaluation.ok ? "" : "warn"}`} />
+          <span className="strong">{evaluation.ok ? "Dentro das metas" : "Fora das metas"}</span>
         </span>
-      </div>
-    </section>
+        <span className="row muted small">
+          {brl(evaluation.weekly_cost)}/semana
+          <ChevronIcon width={18} height={18} className={`chevron ${open ? "open" : ""}`} />
+        </span>
+      </button>
+      {open && (
+        <section className="card stack" style={{ gap: 12 }}>
+          {rows.map(({ key, label, unit }) => {
+            const check = evaluation.checks[key];
+            return (
+              <div key={key} className="stack" style={{ gap: 4 }}>
+                <div className="row between small">
+                  <span>{label}</span>
+                  <span className="muted">
+                    {int(check.value)} {unit} · meta {int(check.min)}–{int(check.max)}
+                  </span>
+                </div>
+                <Progress value={check.value} max={check.max} tone={check.ok ? "ok" : "over"} />
+              </div>
+            );
+          })}
+          <p className="muted small">
+            Média por dia. Custo estimado de {brl(evaluation.monthly_cost)}/mês ({int((evaluation.budget_share ?? 0) * 100)}% do limite do VA).
+          </p>
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -197,21 +212,15 @@ function DraftCard({
   busy: boolean;
 }) {
   const next = draft.evaluation;
-  const delta = (value: number, current: number, format: (n: number) => string) => {
-    const diff = value - current;
-    return `${format(value)} (${diff >= 0 ? "+" : ""}${format(diff)})`;
-  };
+  const signed = (diff: number, format: (n: number) => string) => `${diff >= 0 ? "+" : "−"}${format(Math.abs(diff))}`;
   return (
-    <section className="card stack notice" style={{ gap: 12 }}>
-      <div>
-        <span className="pill caja">Rascunho do assistente</span>
-        {draft.note && <p style={{ marginTop: 8 }}>{draft.note}</p>}
-      </div>
-      <div className="small stack" style={{ gap: 4 }}>
-        <span>Calorias/dia: {delta(next.average.kcal, active.average.kcal, int)}</span>
-        <span>Proteína/dia: {delta(next.average.protein_g, active.average.protein_g, int)} g</span>
-        <span>Custo/mês: {delta(next.monthly_cost, active.monthly_cost, brl)}</span>
-      </div>
+    <section className="notice stack" style={{ gap: 10 }}>
+      <p>
+        <strong>Sugestão do assistente.</strong> {draft.note}
+      </p>
+      <p className="muted small">
+        {signed(next.average.kcal - active.average.kcal, int)} kcal/dia · {signed(next.monthly_cost - active.monthly_cost, brl)}/mês
+      </p>
       <div className="row">
         <button className="btn small" disabled={busy} onClick={onApply}>
           Aplicar
