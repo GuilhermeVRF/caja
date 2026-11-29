@@ -66,14 +66,14 @@ export function TodayPage() {
         </div>
         <Progress value={kcal} max={targets.kcal.target} />
         <span className="sub small macro-line">
-          <span className="with-icon">
-            <ProteinIcon size={14} /> Proteína {int(sum("protein_g"))}/{targets.protein_g.target} g
+          <span className="with-icon" title="Proteína">
+            <ProteinIcon size={14} /> P {int(sum("protein_g"))}/{targets.protein_g.target} g
           </span>
-          <span className="with-icon">
-            <CarbsIcon size={14} /> Carbo {int(sum("carbs_g"))}/{targets.carbs_g.target} g
+          <span className="with-icon" title="Carboidrato">
+            <CarbsIcon size={14} /> C {int(sum("carbs_g"))}/{targets.carbs_g.target} g
           </span>
-          <span className="with-icon">
-            <FatIcon size={14} /> Gordura {int(sum("fat_g"))}/{targets.fat_g.target} g
+          <span className="with-icon" title="Gordura">
+            <FatIcon size={14} /> G {int(sum("fat_g"))}/{targets.fat_g.target} g
           </span>
         </span>
       </section>
