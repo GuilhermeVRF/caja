@@ -24,6 +24,7 @@ export {
   Droplet as FatIcon,
   Flame as FlameIcon,
   House as HomeIcon,
+  PanelRightClose as CollapseIcon,
   Pencil as EditIcon,
   Plus as PlusIcon,
   SendHorizontal as SendIcon,
