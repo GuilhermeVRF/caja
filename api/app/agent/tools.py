@@ -44,7 +44,7 @@ class AgentContext:
 
 
 MONTH_PROPERTY = {
-    "type": ["string", "null"],
+    "anyOf": [{"type": "string"}, {"type": "null"}],
     "description": "Primeiro dia do mês no formato AAAA-MM-DD, ou null para o mês atual.",
 }
 MENU_ITEMS_PROPERTY = {
@@ -141,7 +141,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "day": {"type": "string", "description": "Data da compra, AAAA-MM-DD."},
-                "store": {"type": ["string", "null"]},
+                "store": {"anyOf": [{"type": "string"}, {"type": "null"}]},
                 "total": {"type": "number"},
                 "paid_with_va": {"type": "boolean"},
                 "items": {
@@ -149,10 +149,13 @@ TOOLS = [
                     "items": {
                         "type": "object",
                         "properties": {
-                            "item_id": {"type": ["string", "null"], "description": "price_item_id do catálogo, se o item corresponder a um alimento."},
+                            "item_id": {
+                                "anyOf": [{"type": "string"}, {"type": "null"}],
+                                "description": "price_item_id do catálogo, se o item corresponder a um alimento.",
+                            },
                             "description": {"type": "string"},
-                            "quantity": {"type": ["number", "null"]},
-                            "unit": {"type": ["string", "null"], "enum": ["kg", "L", "un", None]},
+                            "quantity": {"anyOf": [{"type": "number"}, {"type": "null"}]},
+                            "unit": {"anyOf": [{"type": "string", "enum": ["kg", "L", "un"]}, {"type": "null"}]},
                             "total_price": {"type": "number"},
                         },
                         "required": ["item_id", "description", "quantity", "unit", "total_price"],
