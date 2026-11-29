@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, type ChatReply } from "../api";
-import { SendIcon, SparkIcon } from "./icons";
+import { CollapseIcon, SendIcon, SparkIcon } from "./icons";
 
 const CONVERSATION_KEY = "caja.conversation";
 const SUGGESTIONS = [
@@ -36,7 +36,7 @@ function saveConversationId(id: number | null) {
   }
 }
 
-export function Chat({ variant }: { variant: "panel" | "page" }) {
+export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCollapse?: () => void }) {
   const queryClient = useQueryClient();
   const [conversationId, setConversationId] = useState<number | null>(readConversationId);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -109,11 +109,18 @@ export function Chat({ variant }: { variant: "panel" | "page" }) {
           <SparkIcon width={22} height={22} />
           <h2>Assistente</h2>
         </div>
-        {messages.length > 0 && (
-          <button className="btn ghost small" onClick={newConversation}>
-            Nova conversa
-          </button>
-        )}
+        <div className="row">
+          {messages.length > 0 && (
+            <button className="btn ghost small" onClick={newConversation}>
+              Nova conversa
+            </button>
+          )}
+          {onCollapse && (
+            <button className="icon-btn" onClick={onCollapse} aria-label="Recolher assistente" title="Recolher assistente">
+              <CollapseIcon size={20} />
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="chat-log" ref={logRef} aria-live="polite">
