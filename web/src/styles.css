@@ -1202,3 +1202,116 @@ button.group-row,
     height: 26px;
   }
 }
+
+/* ---------- Markdown in assistant messages ---------- */
+
+.bubble.assistant {
+  white-space: normal;
+}
+
+.markdown > :first-child {
+  margin-top: 0;
+}
+
+.markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown p,
+.markdown ul,
+.markdown ol,
+.markdown .table-scroll,
+.markdown blockquote,
+.markdown pre {
+  margin: 0 0 10px;
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  margin: 14px 0 6px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: 20px;
+}
+
+.markdown li + li {
+  margin-top: 3px;
+}
+
+.markdown li::marker {
+  color: var(--orange-strong);
+}
+
+.markdown strong {
+  font-weight: 800;
+}
+
+.markdown code {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--cream-deep);
+  font-size: 0.88em;
+}
+
+.markdown pre {
+  overflow-x: auto;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--cream-deep);
+}
+
+.markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.markdown blockquote {
+  padding: 4px 0 4px 12px;
+  border-left: 3px solid var(--caja);
+  color: var(--ink-soft);
+}
+
+.markdown hr {
+  margin: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.markdown .table-scroll {
+  overflow-x: auto;
+}
+
+.markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.markdown th,
+.markdown td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+/* Labels in the first column may wrap; numbers and prices stay on one line. */
+.markdown th + th,
+.markdown td + td {
+  white-space: nowrap;
+}
+
+.bubble.assistant:has(table) {
+  max-width: 100%;
+}
+
+.markdown th {
+  font-weight: 800;
+  color: var(--ink-soft);
+}

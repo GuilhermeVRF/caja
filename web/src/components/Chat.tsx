@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { Link } from "react-router-dom";
 import { api, type ChatReply } from "../api";
 import { CollapseIcon, SendIcon, SparkIcon } from "./icons";
+import { MarkdownMessage } from "./MarkdownMessage";
 
 const CONVERSATION_KEY = "caja.conversation";
 const SUGGESTIONS = [
@@ -140,7 +141,7 @@ export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCol
         )}
         {messages.map((message, index) => (
           <div key={index} className={`bubble ${message.role}`}>
-            {message.text}
+            {message.role === "assistant" ? <MarkdownMessage text={message.text} /> : message.text}
             {message.actions?.map((action, actionIndex) => (
               <ActionChip key={actionIndex} action={action} />
             ))}
