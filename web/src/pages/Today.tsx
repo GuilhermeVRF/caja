@@ -2,9 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, type Meal, type MacroKey, type Today } from "../api";
-import { CheckIcon, ChevronIcon, UserIcon } from "../components/icons";
+import { CarbsIcon, CheckIcon, ChevronIcon, FatIcon, FlameIcon, MEAL_ICONS, ProteinIcon, UserIcon } from "../components/icons";
 import { ErrorBox, Loading, Progress } from "../components/ui";
-import { int, isoDate, longDate, MEAL_LABELS, quantity } from "../format";
+import { displayName, int, isoDate, longDate, MEAL_LABELS, quantity } from "../format";
 
 export function TodayPage() {
   const now = new Date();
@@ -57,15 +57,24 @@ export function TodayPage() {
       )}
 
       <section className="card hero stack" style={{ gap: 10 }}>
-        <span className="sub">Consumido hoje</span>
+        <span className="sub with-icon">
+          <FlameIcon size={16} /> Consumido hoje
+        </span>
         <div>
           <span className="big">{int(kcal)}</span>
           <span className="sub"> de {int(targets.kcal.target)} kcal</span>
         </div>
         <Progress value={kcal} max={targets.kcal.target} />
-        <span className="sub small">
-          Proteína {int(sum("protein_g"))}/{targets.protein_g.target} g · Carbo {int(sum("carbs_g"))}/{targets.carbs_g.target} g ·
-          Gordura {int(sum("fat_g"))}/{targets.fat_g.target} g
+        <span className="sub small macro-line">
+          <span className="with-icon">
+            <ProteinIcon size={14} /> Proteína {int(sum("protein_g"))}/{targets.protein_g.target} g
+          </span>
+          <span className="with-icon">
+            <CarbsIcon size={14} /> Carbo {int(sum("carbs_g"))}/{targets.carbs_g.target} g
+          </span>
+          <span className="with-icon">
+            <FatIcon size={14} /> Gordura {int(sum("fat_g"))}/{targets.fat_g.target} g
+          </span>
         </span>
       </section>
 
@@ -73,6 +82,7 @@ export function TodayPage() {
       <div className="group">
         {meals.map((meal) => {
           const isOpen = expanded === meal.meal;
+          const MealIcon = MEAL_ICONS[meal.meal];
           return (
             <div key={meal.meal}>
               <div className={`group-row ${meal.done ? "done" : ""}`}>
@@ -91,7 +101,10 @@ export function TodayPage() {
                   aria-expanded={isOpen}
                   onClick={() => setOpened(isOpen ? null : meal.meal)}
                 >
-                  <span className="title">{MEAL_LABELS[meal.meal]}</span>
+                  <span className="title with-icon">
+                    <MealIcon size={18} color={meal.done ? "var(--muted)" : "var(--orange-strong)"} aria-hidden="true" />
+                    {MEAL_LABELS[meal.meal]}
+                  </span>
                   <span className="row meta">
                     {int(meal.kcal)} kcal
                     <ChevronIcon width={18} height={18} className={`chevron ${isOpen ? "open" : ""}`} />
@@ -102,7 +115,7 @@ export function TodayPage() {
                 <div className="group-details">
                   {meal.items.map((item) => (
                     <p key={item.food_id}>
-                      {item.name} <span className="muted">· {quantity(item.quantity, item.unit)}</span>
+                      {displayName(item.name)} <span className="muted">· {quantity(item.quantity, item.unit)}</span>
                     </p>
                   ))}
                 </div>

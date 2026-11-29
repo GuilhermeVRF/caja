@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Evaluation, type Food, type Meal, type Menu, type MenuItem } from "../api";
-import { ChevronIcon, EditIcon, PlusIcon, TrashIcon } from "../components/icons";
+import { ChevronIcon, EditIcon, IconBadge, MEAL_ICONS, OkIcon, PlusIcon, TrashIcon, WarnIcon } from "../components/icons";
 import { ErrorBox, Loading, Progress, useToast } from "../components/ui";
 import { brl, displayName, int, MEAL_LABELS, MEAL_ORDER, mondayIndex, quantity, WEEKDAYS, WEEKDAYS_SHORT } from "../format";
 
@@ -111,12 +111,13 @@ export function WeekPage() {
           return (
             <div key={meal}>
               <button className="group-row" aria-expanded={isOpen} onClick={() => setOpenMeal(isOpen ? null : meal)}>
+                <IconBadge icon={MEAL_ICONS[meal]} />
                 <span className="grow title">{MEAL_LABELS[meal]}</span>
                 <span className="meta">{mealItems.length} {mealItems.length === 1 ? "item" : "itens"}</span>
                 <ChevronIcon width={18} height={18} className={`chevron ${isOpen ? "open" : ""}`} />
               </button>
               {isOpen && (
-                <div className="group-details" style={{ paddingLeft: 16 }}>
+                <div className="group-details">
                   {mealItems.map((item, index) => (
                     <div key={`${item.food_id}-${index}`} className="row between" style={{ padding: "4px 0" }}>
                       <span>{displayName(item.food_name ?? "")}</span>
@@ -164,9 +165,9 @@ function WeekSummary({ evaluation }: { evaluation: Evaluation }) {
   return (
     <div className="stack" style={{ gap: 8 }}>
       <button className="summary-line" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>
-          <span className={`status-dot ${evaluation.ok ? "" : "warn"}`} />
-          <span className="strong">{evaluation.ok ? "Dentro das metas" : "Fora das metas"}</span>
+        <span className="with-icon strong" style={{ gap: 8 }}>
+          {evaluation.ok ? <OkIcon size={20} color="var(--leaf)" /> : <WarnIcon size={20} color="var(--danger)" />}
+          {evaluation.ok ? "Dentro das metas" : "Fora das metas"}
         </span>
         <span className="row muted small">
           {brl(evaluation.weekly_cost)}/semana

@@ -1,7 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api";
-import { ChevronIcon, TrashIcon } from "../components/icons";
+import {
+  ChevronIcon,
+  ChevronLeftIcon,
+  DaysIcon,
+  EmptyBagIcon,
+  PlannedIcon,
+  StoreIcon,
+  TrashIcon,
+  TrendIcon,
+  WalletIcon,
+} from "../components/icons";
+import type { LucideIcon } from "lucide-react";
 import { PurchaseForm } from "../components/PurchaseForm";
 import { ErrorBox, Loading, Progress, Sheet, useToast } from "../components/ui";
 import { brl, CATEGORY_LABELS, monthName, monthStart } from "../format";
@@ -45,7 +56,7 @@ export function VaPage() {
         </div>
         <div className="row">
           <button className="icon-btn" aria-label="Mês anterior" onClick={() => setMonth(shiftMonth(month, -1))}>
-            <ChevronIcon style={{ transform: "rotate(180deg)" }} />
+            <ChevronLeftIcon />
           </button>
           <button className="icon-btn" aria-label="Próximo mês" onClick={() => setMonth(shiftMonth(month, 1))}>
             <ChevronIcon />
@@ -54,7 +65,9 @@ export function VaPage() {
       </div>
 
       <section className="card hero stack" style={{ gap: 10 }}>
-        <span className="sub">Saldo</span>
+        <span className="sub with-icon">
+          <WalletIcon size={16} /> Saldo
+        </span>
         <span className="big">{brl(data.balance)}</span>
         <Progress value={data.spent} max={data.credited} tone={over ? "over" : undefined} />
         <span className="sub small">
@@ -84,12 +97,14 @@ export function VaPage() {
       <div className="group">
         {purchases.data?.length === 0 && (
           <div className="empty">
+            <EmptyBagIcon size={36} strokeWidth={1.5} />
             <span>Nenhuma compra neste mês.</span>
             <span className="small">Dica: conte ao assistente "gastei R$ 120 no BH hoje".</span>
           </div>
         )}
         {purchases.data?.map((purchase) => (
           <div key={purchase.id} className="group-row">
+            <StoreIcon size={18} color="var(--muted)" aria-hidden="true" />
             <span className="grow">
               <span className="title">{purchase.store ?? "Compra"}</span>
               <span className="meta" style={{ display: "block" }}>
@@ -116,9 +131,11 @@ export function VaPage() {
       </button>
       {showDetails && (
         <section className="card stack">
-          <Stat label="Projeção de gasto" value={brl(data.projected_spend)} />
-          {data.planned_monthly_cost !== null && <Stat label="Planejado pelo cardápio" value={brl(data.planned_monthly_cost)} />}
-          <Stat label="Dias decorridos" value={`${data.elapsed_days} de ${data.days_in_month}`} />
+          <Stat icon={TrendIcon} label="Projeção de gasto" value={brl(data.projected_spend)} />
+          {data.planned_monthly_cost !== null && (
+            <Stat icon={PlannedIcon} label="Planejado pelo cardápio" value={brl(data.planned_monthly_cost)} />
+          )}
+          <Stat icon={DaysIcon} label="Dias decorridos" value={`${data.elapsed_days} de ${data.days_in_month}`} />
           {breakdown.length > 0 && <p className="section-label" style={{ margin: "8px 0 0" }}>Por categoria</p>}
           {breakdown.map(([category, value]) => (
             <Stat key={category} label={CATEGORY_LABELS[category] ?? category} value={brl(value)} />
@@ -132,10 +149,13 @@ export function VaPage() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, icon: Icon }: { label: string; value: string; icon?: LucideIcon }) {
   return (
     <div className="row between">
-      <span className="muted">{label}</span>
+      <span className="muted with-icon">
+        {Icon && <Icon size={16} aria-hidden="true" />}
+        {label}
+      </span>
       <span className="strong">{value}</span>
     </div>
   );

@@ -1114,20 +1114,6 @@ button.group-row,
   cursor: pointer;
 }
 
-.status-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background: var(--leaf);
-  vertical-align: middle;
-}
-
-.status-dot.warn {
-  background: var(--danger);
-}
-
 .link-btn {
   border: 0;
   background: none;
@@ -1139,4 +1125,37 @@ button.group-row,
 
 .hero .progress {
   background: rgba(59, 42, 26, 0.12);
+}
+
+/* ---------- Icons ---------- */
+
+.icon-badge {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--caja-tint);
+  color: var(--orange-strong);
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.with-icon svg {
+  flex: 0 0 auto;
+}
+
+.macro-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.empty svg {
+  color: var(--caja);
 }

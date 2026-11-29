@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, type ShoppingLine } from "../api";
-import { CheckIcon } from "../components/icons";
+import { BasketIcon, CATEGORY_ICONS, CheckIcon } from "../components/icons";
 import { PurchaseForm, type PurchasePrefill } from "../components/PurchaseForm";
 import { ErrorBox, Loading, Progress } from "../components/ui";
 import { brl, CATEGORY_LABELS, displayName, monthStart, purchaseAmount } from "../format";
@@ -94,7 +94,9 @@ export function ShoppingPage() {
       </div>
 
       <section className="card hero stack" style={{ gap: 10 }}>
-        <span className="sub">Falta comprar</span>
+        <span className="sub with-icon">
+          <BasketIcon size={16} /> Falta comprar
+        </span>
         <span className="big">{brl(remaining)}</span>
         <Progress value={checkedCount} max={lines.length} />
         <span className="sub small">
@@ -102,33 +104,39 @@ export function ShoppingPage() {
         </span>
       </section>
 
-      {Object.entries(groups).map(([category, categoryLines]) => (
-        <section key={category} className="stack" style={{ gap: 16 }}>
-          <p className="section-label">{CATEGORY_LABELS[category] ?? category}</p>
-          <div className="group">
-            {categoryLines.map((line) => {
-              const isChecked = checked.has(line.food_id);
-              return (
-                <div
-                  key={line.food_id}
-                  className={`group-row ${isChecked ? "checked" : ""}`}
-                  role="checkbox"
-                  aria-checked={isChecked}
-                  tabIndex={0}
-                  onClick={() => toggle(line.food_id)}
-                  onKeyDown={(event) => (event.key === " " || event.key === "Enter") && (event.preventDefault(), toggle(line.food_id))}
-                >
-                  <span className="check small" aria-hidden="true" aria-checked={isChecked}>
-                    <CheckIcon />
-                  </span>
-                  <span className="grow title">{displayName(line.name)}</span>
-                  <span className="meta">{quantityOf(line)}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+      {Object.entries(groups).map(([category, categoryLines]) => {
+        const CategoryIcon = CATEGORY_ICONS[category];
+        return (
+          <section key={category} className="stack" style={{ gap: 16 }}>
+            <p className="section-label with-icon">
+              {CategoryIcon && <CategoryIcon size={14} />}
+              {CATEGORY_LABELS[category] ?? category}
+            </p>
+            <div className="group">
+              {categoryLines.map((line) => {
+                const isChecked = checked.has(line.food_id);
+                return (
+                  <div
+                    key={line.food_id}
+                    className={`group-row ${isChecked ? "checked" : ""}`}
+                    role="checkbox"
+                    aria-checked={isChecked}
+                    tabIndex={0}
+                    onClick={() => toggle(line.food_id)}
+                    onKeyDown={(event) => (event.key === " " || event.key === "Enter") && (event.preventDefault(), toggle(line.food_id))}
+                  >
+                    <span className="check small" aria-hidden="true" aria-checked={isChecked}>
+                      <CheckIcon />
+                    </span>
+                    <span className="grow title">{displayName(line.name)}</span>
+                    <span className="meta">{quantityOf(line)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
 
       {checked.size > 0 && (
         <button className="link-btn" style={{ justifySelf: "center" }} onClick={clear}>
