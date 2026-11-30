@@ -163,6 +163,11 @@ export interface VaSummary {
   breakdown: Record<string, number>;
 }
 
+export interface ChatImage {
+  media_type: "image/jpeg";
+  data: string;
+}
+
 export interface ChatReply {
   conversation_id: number;
   reply: string;
@@ -254,8 +259,8 @@ export const api = {
   va: (month: string) => request<VaSummary>(`/va?month=${month}`),
   setCredit: (month: string, credited: number) => send<void>("PUT", "/va/credit", { month, credited }),
 
-  chat: (message: string, conversationId: number | null) =>
-    send<ChatReply>("POST", "/chat", { message, conversation_id: conversationId }),
+  chat: (message: string, conversationId: number | null, image?: ChatImage) =>
+    send<ChatReply>("POST", "/chat", { message, conversation_id: conversationId, image: image ?? null }),
   conversation: (id: number) =>
     request<{ id: number; messages: { role: "user" | "assistant"; text: string }[] }>(`/chat/conversations/${id}`),
 };
