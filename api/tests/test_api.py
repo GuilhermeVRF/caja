@@ -5,7 +5,7 @@ import pytest
 
 from app.agent.tools import AgentContext, ToolError, run_tool
 from app.db import SessionLocal
-from app.models import Profile
+from app.models import ChatMessage, Conversation, Profile
 
 
 def test_protected_routes_require_login(client):
@@ -180,3 +180,19 @@ def test_shopping_checks_reject_unknown_food_and_list(logged_client):
     unknown_list = {"list": "daily", "items": [{"food_id": "ovo", "checked": True}]}
     assert logged_client.put("/api/shopping-list/checks", json=unknown_food).status_code == 422
     assert logged_client.put("/api/shopping-list/checks", json=unknown_list).status_code == 422
+
+
+def test_conversations_are_ordered_by_last_message_and_skip_empty(logged_client):
+    user_id = logged_client.get("/api/auth/me").json()["id"]
+    with SessionLocal() as db:
+        older, newer, empty = (Conversation(user_id=user_id, title=title) for title in ("Antiga", "Nova", None))
+        db.add_all([older, newer, empty])
+        db.flush()
+        db.add(ChatMessage(conversation_id=older.id, role="user", content="oi"))
+        db.add(ChatMessage(conversation_id=newer.id, role="user", content="oi"))
+        db.commit()
+        db.add(ChatMessage(conversation_id=older.id, role="user", content="voltei"))
+        db.commit()
+
+    titles = [conversation["title"] for conversation in logged_client.get("/api/chat/conversations").json()]
+    assert titles == ["Antiga", "Nova"]

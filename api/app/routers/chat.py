@@ -1,10 +1,10 @@
 """Chat with the Cajá agent."""
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.agent.runner import IMAGE_PLACEHOLDER, AgentUnavailable, run_turn
-from app.models import Conversation
+from app.models import ChatMessage, Conversation
 from app.schemas import ChatIn, ChatOut
 from app.security import CurrentProfile, DbSession
 
@@ -36,10 +36,20 @@ def _conversation(db: DbSession, user_id: int, conversation_id: int | None) -> C
 
 @router.get("/conversations")
 def list_conversations(profile: CurrentProfile, db: DbSession) -> list[dict]:
-    conversations = db.scalars(
-        select(Conversation).where(Conversation.user_id == profile.user_id).order_by(Conversation.id.desc()).limit(30)
+    """List the 30 conversations with the most recent activity; empty ones are left out."""
+    last_message_at = func.max(ChatMessage.created_at).label("last_message_at")
+    rows = db.execute(
+        select(Conversation, last_message_at)
+        .join(ChatMessage)
+        .where(Conversation.user_id == profile.user_id)
+        .group_by(Conversation.id)
+        .order_by(last_message_at.desc(), Conversation.id.desc())
+        .limit(30)
     )
-    return [{"id": c.id, "title": c.title, "created_at": c.created_at} for c in conversations]
+    return [
+        {"id": conversation.id, "title": conversation.title, "created_at": conversation.created_at, "last_message_at": last}
+        for conversation, last in rows
+    ]
 
 
 @router.get("/conversations/{conversation_id}")
