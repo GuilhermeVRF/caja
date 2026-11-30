@@ -97,3 +97,18 @@ def test_visible_text_strips_date_prefix_from_blocks():
     content = [{"type": "text", "text": runner.IMAGE_PLACEHOLDER}, {"type": "text", "text": "[Hoje: 2026-11-30]\nfoi no BH"}]
     assert _visible_text("user", content) == "📷 Cupom fiscal\n\nfoi no BH"
     assert _visible_text("user", "[Hoje: 2026-11-30]\noi") == "oi"
+
+
+def test_request_drops_thinking_blocks_with_edited_prefix(monkeypatch):
+    captured = {}
+
+    class FakeMessages:
+        def create(self, **kwargs):
+            captured.update(kwargs)
+            return _response("end_turn")
+
+    client = SimpleNamespace(beta=SimpleNamespace(messages=FakeMessages()))
+    runner._create_message(client, [{"role": "user", "content": "oi"}])
+
+    assert captured["thinking"]["block_binding"] == {"prefix_mismatch_behavior": "drop_block"}
+    assert runner.THINKING_BINDING_BETA in captured["betas"]
