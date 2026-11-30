@@ -1,11 +1,14 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, type ChatImage, type ChatReply } from "../api";
-import { CameraIcon, CloseIcon, CollapseIcon, SendIcon, SparkIcon } from "./icons";
+import { relativeDay } from "../format";
+import { CameraIcon, CloseIcon, CollapseIcon, HistoryIcon, SendIcon, SparkIcon } from "./icons";
 import { MarkdownMessage } from "./MarkdownMessage";
 
 const CONVERSATION_KEY = "caja.conversation";
+/** Stored instead of an id after "Nova conversa", so this device stays on a blank chat. */
+const NEW_CONVERSATION = "new";
 const IMAGE_MAX_SIDE = 1600;
 const IMAGE_QUALITY = 0.85;
 const SUGGESTIONS = [
@@ -43,34 +46,44 @@ async function prepareImage(file: File): Promise<Attachment> {
     canvas.height = Math.round(img.naturalHeight * scale);
     canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
     const previewUrl = canvas.toDataURL("image/jpeg", IMAGE_QUALITY);
-    return { image: { media_type: "image/jpeg", data: previewUrl.split(",", 2)[1] }, previewUrl };
+    return {
+      image: { media_type: "image/jpeg", data: previewUrl.split(",", 2)[1] },
+      previewUrl,
+    };
   } finally {
     URL.revokeObjectURL(sourceUrl);
   }
 }
 
-function readConversationId(): number | null {
+/** The conversation this device had open: an id, a blank chat started on purpose, or nothing saved. */
+function readSavedConversation(): number | typeof NEW_CONVERSATION | null {
   try {
     const saved = localStorage.getItem(CONVERSATION_KEY);
+    if (saved === NEW_CONVERSATION) return NEW_CONVERSATION;
     return saved ? Number(saved) : null;
   } catch {
     return null;
   }
 }
 
-function saveConversationId(id: number | null) {
+function saveConversation(value: number | typeof NEW_CONVERSATION) {
   try {
-    if (id === null) localStorage.removeItem(CONVERSATION_KEY);
-    else localStorage.setItem(CONVERSATION_KEY, String(id));
+    localStorage.setItem(CONVERSATION_KEY, String(value));
   } catch {
-    // Storage unavailable (private mode); the conversation just won't survive a reload.
+    // Storage unavailable (private mode); the chat falls back to the most recent conversation.
   }
 }
 
 export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCollapse?: () => void }) {
   const queryClient = useQueryClient();
-  const [conversationId, setConversationId] = useState<number | null>(readConversationId);
+  const [conversationId, setConversationId] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [showHistory, setShowHistory] = useState(false);
+  const history = useQuery({
+    queryKey: ["conversations"],
+    queryFn: api.conversations,
+    enabled: showHistory,
+  });
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -78,20 +91,33 @@ export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCol
   const logRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const openConversation = async (id: number) => {
+    const conversation = await api.conversation(id);
+    setConversationId(conversation.id);
+    setMessages(conversation.messages);
+    saveConversation(conversation.id);
+  };
+
+  const openLatestConversation = async () => {
+    const [latest] = await api.conversations();
+    if (latest) await openConversation(latest.id);
+  };
+
   useEffect(() => {
-    if (conversationId === null) return;
-    api
-      .conversation(conversationId)
-      .then((conversation) => setMessages(conversation.messages))
-      .catch(() => {
-        saveConversationId(null);
-        setConversationId(null);
-      });
-    // Load the saved conversation once on mount; later turns update state directly.
+    // On mount, reopen this device's conversation; without one, continue the most recent from any device.
+    const saved = readSavedConversation();
+    if (saved === NEW_CONVERSATION) return;
+    const load = saved === null ? openLatestConversation() : openConversation(saved).catch(openLatestConversation);
+    load.catch(() => {
+      // Leave the chat blank; sending a message starts a new conversation.
+    });
   }, []);
 
   useEffect(() => {
-    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
+    logRef.current?.scrollTo({
+      top: logRef.current.scrollHeight,
+      behavior: "smooth",
+    });
   }, [messages, sending]);
 
   const send = async (text: string) => {
@@ -106,7 +132,8 @@ export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCol
     try {
       const reply = await api.chat(message, conversationId, sentAttachment?.image);
       setConversationId(reply.conversation_id);
-      saveConversationId(reply.conversation_id);
+      saveConversation(reply.conversation_id);
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
       setMessages((current) => [...current, { role: "assistant", text: reply.reply, actions: reply.actions }]);
       if (reply.actions.length) {
         queryClient.invalidateQueries();
@@ -143,10 +170,21 @@ export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCol
   };
 
   const newConversation = () => {
-    saveConversationId(null);
+    saveConversation(NEW_CONVERSATION);
     setConversationId(null);
     setMessages([]);
     setError(null);
+    setShowHistory(false);
+  };
+
+  const pickConversation = async (id: number) => {
+    setError(null);
+    try {
+      await openConversation(id);
+      setShowHistory(false);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Não consegui abrir essa conversa.");
+    }
   };
 
   return (
@@ -157,11 +195,20 @@ export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCol
           <h2>Assistente</h2>
         </div>
         <div className="row">
-          {messages.length > 0 && (
+          {(messages.length > 0 || showHistory) && (
             <button className="btn ghost small" onClick={newConversation}>
               Nova conversa
             </button>
           )}
+          <button
+            className="icon-btn"
+            onClick={() => setShowHistory((open) => !open)}
+            aria-pressed={showHistory}
+            aria-label="Conversas anteriores"
+            title="Conversas anteriores"
+          >
+            <HistoryIcon size={20} />
+          </button>
           {onCollapse && (
             <button className="icon-btn" onClick={onCollapse} aria-label="Recolher assistente" title="Recolher assistente">
               <CollapseIcon size={20} />
@@ -170,36 +217,60 @@ export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCol
         </div>
       </header>
 
-      <div className="chat-log" ref={logRef} aria-live="polite">
-        {messages.length === 0 && (
-          <div className="stack">
-            <p className="muted">
-              Peça ajustes no cardápio ou conte suas compras. Pode mandar a foto do cupom fiscal que eu monto a compra
-              cruzando com sua lista. Eu confiro macros e custo antes de sugerir qualquer mudança.
-            </p>
-            <div className="suggestions">
-              {SUGGESTIONS.map((suggestion) => (
-                <button key={suggestion} className="suggestion" onClick={() => send(suggestion)}>
-                  {suggestion}
+      {showHistory ? (
+        <div className="chat-log">
+          <p className="section-label">Conversas anteriores</p>
+          {history.isPending && <p className="muted">Carregando…</p>}
+          {history.error && <div className="error">Não consegui carregar as conversas.</div>}
+          {history.data?.length === 0 && <p className="muted">Nenhuma conversa ainda.</p>}
+          {history.data && history.data.length > 0 && (
+            <div className="group">
+              {history.data.map((conversation) => (
+                <button
+                  key={conversation.id}
+                  className={`group-row conversation-row ${conversation.id === conversationId ? "current" : ""}`}
+                  onClick={() => pickConversation(conversation.id)}
+                >
+                  <span className="grow title">{conversation.title || "Sem título"}</span>
+                  <span className="meta">{relativeDay(conversation.last_message_at)}</span>
                 </button>
               ))}
             </div>
-          </div>
-        )}
-        {messages.map((message, index) => (
-          <div key={index} className={`bubble ${message.role}`}>
-            {message.imageUrl && <img className="bubble-image" src={message.imageUrl} alt="Foto enviada" />}
-            {message.role === "assistant" ? <MarkdownMessage text={message.text} /> : message.text}
-            {message.actions?.map((action, actionIndex) => (
-              <ActionChip key={actionIndex} action={action} />
-            ))}
-          </div>
-        ))}
-        {sending && <div className="bubble assistant typing">Pensando…</div>}
-        {error && <div className="error">{error}</div>}
-      </div>
+          )}
+          {error && <div className="error">{error}</div>}
+        </div>
+      ) : (
+        <div className="chat-log" ref={logRef} aria-live="polite">
+          {messages.length === 0 && (
+            <div className="stack">
+              <p className="muted">
+                Peça ajustes no cardápio ou conte suas compras. Pode mandar a foto do cupom fiscal que eu monto a compra
+                cruzando com sua lista. Eu confiro macros e custo antes de sugerir qualquer mudança.
+              </p>
+              <div className="suggestions">
+                {SUGGESTIONS.map((suggestion) => (
+                  <button key={suggestion} className="suggestion" onClick={() => send(suggestion)}>
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {messages.map((message, index) => (
+            <div key={index} className={`bubble ${message.role}`}>
+              {message.imageUrl && <img className="bubble-image" src={message.imageUrl} alt="Foto enviada" />}
+              {message.role === "assistant" ? <MarkdownMessage text={message.text} /> : message.text}
+              {message.actions?.map((action, actionIndex) => (
+                <ActionChip key={actionIndex} action={action} />
+              ))}
+            </div>
+          ))}
+          {sending && <div className="bubble assistant typing">Pensando…</div>}
+          {error && <div className="error">{error}</div>}
+        </div>
+      )}
 
-      {attachment && (
+      {!showHistory && attachment && (
         <div className="chat-attachment">
           <img src={attachment.previewUrl} alt="Foto anexada" />
           <button
@@ -214,15 +285,8 @@ export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCol
         </div>
       )}
 
-      <form className="chat-form" onSubmit={onSubmit}>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          onChange={onPickImage}
-        />
+      <form className="chat-form" onSubmit={onSubmit} hidden={showHistory}>
+        <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onPickImage} />
         <button
           type="button"
           className="icon-btn"

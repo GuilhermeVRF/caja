@@ -57,6 +57,19 @@ export function longDate(date: Date): string {
   return date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 }
 
+/** Short date for lists: time for today, "ontem", or day and month. */
+export function relativeDay(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const days = Math.round(
+    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
+      new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) /
+      86_400_000,
+  );
+  if (days === 0) return date.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (days === 1) return "ontem";
+  return date.toLocaleDateString("pt-BR", { day: "numeric", month: "short" });
+}
+
 export function monthName(iso: string): string {
   const [year, month] = iso.split("-").map(Number);
   const name = new Date(year, month - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
