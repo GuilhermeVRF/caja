@@ -1,14 +1,15 @@
 """Database-backed helpers shared by routers and the agent tools."""
 
 import calendar
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app import nutrition
-from app.models import Food, Menu, MenuItem, Price, Profile, Purchase, PurchaseItem, VaMonth
+from app.models import Food, Menu, MenuItem, Price, Profile, Purchase, PurchaseItem, ShoppingCheck, VaMonth
 
 WEEKLY_OVERSPEND_ALERT = 1.20
 PRICE_INCREASE_ALERT = 0.15
@@ -135,6 +136,64 @@ def activate_menu(db: Session, user_id: int, menu: Menu) -> None:
 
 def month_start(day: date) -> date:
     return day.replace(day=1)
+
+
+def week_start(day: date) -> date:
+    """Monday of the week containing ``day``."""
+    return day - timedelta(days=day.weekday())
+
+
+def shopping_period(list_name: str, today: date) -> tuple[date, date]:
+    """First and last day of the current period of a shopping list (week or month)."""
+    if list_name == "weekly":
+        start = week_start(today)
+        return start, start + timedelta(days=6)
+    start = month_start(today)
+    return start, start.replace(day=calendar.monthrange(start.year, start.month)[1])
+
+
+def annotate_shopping_status(db: Session, user_id: int, list_name: str, lines: list[dict], today: date) -> None:
+    """Add ``purchased`` and ``checked`` to each shopping-list line, in place.
+
+    A line counts as purchased when a purchase in the period has an item with
+    its ``price_item_id``. ``checked`` follows the user's manual check for the
+    period when there is one, and ``purchased`` otherwise.
+    """
+    start, end = shopping_period(list_name, today)
+    purchased = set(
+        db.scalars(
+            select(PurchaseItem.item_id)
+            .join(Purchase)
+            .where(Purchase.user_id == user_id, Purchase.day >= start, Purchase.day <= end, PurchaseItem.item_id.is_not(None))
+        )
+    )
+    manual = {
+        check.food_id: check.checked
+        for check in db.scalars(
+            select(ShoppingCheck).where(
+                ShoppingCheck.user_id == user_id, ShoppingCheck.list == list_name, ShoppingCheck.period_start == start
+            )
+        )
+    }
+    for line in lines:
+        line["purchased"] = line["price_item_id"] in purchased
+        line["checked"] = manual.get(line["food_id"], line["purchased"])
+
+
+def save_shopping_checks(db: Session, user_id: int, list_name: str, checks: dict[str, bool], today: date) -> None:
+    """Store manual checks for the current period, replacing earlier ones for the same foods."""
+    start, _ = shopping_period(list_name, today)
+    rows = [
+        {"user_id": user_id, "list": list_name, "period_start": start, "food_id": food_id, "checked": checked}
+        for food_id, checked in checks.items()
+    ]
+    statement = insert(ShoppingCheck).values(rows)
+    db.execute(
+        statement.on_conflict_do_update(
+            index_elements=["user_id", "list", "period_start", "food_id"],
+            set_={"checked": statement.excluded.checked, "updated_at": func.now()},
+        )
+    )
 
 
 def va_balance(db: Session, profile: Profile, month: date, today: date | None = None) -> dict:

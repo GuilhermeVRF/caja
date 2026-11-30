@@ -1,47 +1,33 @@
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { api, type ShoppingLine } from "../api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { api, type ShoppingLine, type ShoppingList, type ShoppingListName } from "../api";
 import { BasketIcon, CATEGORY_ICONS, CheckIcon } from "../components/icons";
 import { PurchaseForm, type PurchasePrefill } from "../components/PurchaseForm";
 import { ErrorBox, Loading, Progress } from "../components/ui";
-import { brl, CATEGORY_LABELS, displayName, monthStart, purchaseAmount } from "../format";
-
-type Tab = "weekly" | "monthly";
-
-function useCheckedItems(storageKey: string) {
-  const [checked, setChecked] = useState<Set<string>>(() => {
-    try {
-      return new Set(JSON.parse(localStorage.getItem(storageKey) ?? "[]"));
-    } catch {
-      return new Set();
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify([...checked]));
-    } catch {
-      // Storage unavailable; checks just won't persist across reloads.
-    }
-  }, [checked, storageKey]);
-
-  const toggle = (id: string) =>
-    setChecked((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-
-  return { checked, toggle, clear: () => setChecked(new Set()) };
-}
+import { brl, CATEGORY_LABELS, displayName, purchaseAmount } from "../format";
 
 export function ShoppingPage() {
-  const [tab, setTab] = useState<Tab>("weekly");
+  const queryClient = useQueryClient();
+  const [tab, setTab] = useState<ShoppingListName>("weekly");
   const [registering, setRegistering] = useState(false);
   const list = useQuery({ queryKey: ["shopping"], queryFn: api.shoppingList });
-  const periodKey = tab === "weekly" ? list.data?.week_of ?? "" : monthStart(new Date());
-  const { checked, toggle, clear } = useCheckedItems(`caja.shopping.${tab}.${periodKey}`);
+
+  const saveChecks = useMutation({
+    mutationFn: ({ list: name, items }: { list: ShoppingListName; items: { food_id: string; checked: boolean }[] }) =>
+      api.saveShoppingChecks(name, items),
+    onMutate: ({ list: name, items }) => {
+      const changes = new Map(items.map((item) => [item.food_id, item.checked]));
+      queryClient.setQueryData<ShoppingList>(["shopping"], (current) =>
+        current && {
+          ...current,
+          [name]: current[name].map((line) =>
+            changes.has(line.food_id) ? { ...line, checked: changes.get(line.food_id)! } : line,
+          ),
+        },
+      );
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: ["shopping"] }),
+  });
 
   if (list.isPending) return <Loading />;
   if (list.error) return <ErrorBox error={list.error} />;
@@ -50,15 +36,19 @@ export function ShoppingPage() {
   const amountOf = (line: ShoppingLine) => (tab === "weekly" ? line.weekly_amount : line.monthly_amount);
   const costOf = (line: ShoppingLine) => (tab === "weekly" ? line.weekly_cost : line.monthly_cost) ?? 0;
   const total = lines.reduce((sum, line) => sum + costOf(line), 0);
-  const remaining = lines.filter((line) => !checked.has(line.food_id)).reduce((sum, line) => sum + costOf(line), 0);
+  const checkedLines = lines.filter((line) => line.checked);
+  const remaining = lines.filter((line) => !line.checked).reduce((sum, line) => sum + costOf(line), 0);
+  const toggle = (line: ShoppingLine) => saveChecks.mutate({ list: tab, items: [{ food_id: line.food_id, checked: !line.checked }] });
+  const clear = () =>
+    saveChecks.mutate({ list: tab, items: checkedLines.map((line) => ({ food_id: line.food_id, checked: false })) });
 
   const groups = lines.reduce<Record<string, ShoppingLine[]>>((acc, line) => {
     (acc[line.category] ??= []).push(line);
     return acc;
   }, {});
 
-  const prefill: PurchasePrefill[] = lines
-    .filter((line) => checked.has(line.food_id))
+  const prefill: PurchasePrefill[] = checkedLines
+    .filter((line) => !line.purchased)
     .map((line) => ({
       item_id: line.price_item_id,
       description: line.product ?? line.name,
@@ -67,7 +57,7 @@ export function ShoppingPage() {
       estimated_price: costOf(line),
     }));
 
-  const checkedCount = lines.filter((line) => checked.has(line.food_id)).length;
+  const checkedCount = checkedLines.length;
   const quantityOf = (line: ShoppingLine) => {
     if (tab === "monthly" && line.packages_per_month && line.package) {
       return `${Math.max(1, Math.ceil(line.packages_per_month - 0.05))} × ${line.package}`;
@@ -114,7 +104,7 @@ export function ShoppingPage() {
             </p>
             <div className="group">
               {categoryLines.map((line) => {
-                const isChecked = checked.has(line.food_id);
+                const isChecked = line.checked;
                 return (
                   <div
                     key={line.food_id}
@@ -122,13 +112,14 @@ export function ShoppingPage() {
                     role="checkbox"
                     aria-checked={isChecked}
                     tabIndex={0}
-                    onClick={() => toggle(line.food_id)}
-                    onKeyDown={(event) => (event.key === " " || event.key === "Enter") && (event.preventDefault(), toggle(line.food_id))}
+                    onClick={() => toggle(line)}
+                    onKeyDown={(event) => (event.key === " " || event.key === "Enter") && (event.preventDefault(), toggle(line))}
                   >
                     <span className="check small" aria-hidden="true" aria-checked={isChecked}>
                       <CheckIcon />
                     </span>
                     <span className="grow title">{displayName(line.name)}</span>
+                    {line.purchased && <span className="pill ok">Comprado</span>}
                     <span className="meta">{quantityOf(line)}</span>
                   </div>
                 );
@@ -138,7 +129,7 @@ export function ShoppingPage() {
         );
       })}
 
-      {checked.size > 0 && (
+      {checkedCount > 0 && (
         <button className="link-btn" style={{ justifySelf: "center" }} onClick={clear}>
           Desmarcar tudo
         </button>
