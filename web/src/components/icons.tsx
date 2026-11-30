@@ -16,6 +16,7 @@ export {
   Beef as ProteinIcon,
   Camera as CameraIcon,
   CalendarDays as CalendarIcon,
+  History as HistoryIcon,
   CalendarDays as DaysIcon,
   ChevronLeft as ChevronLeftIcon,
   ChevronRight as ChevronIcon,

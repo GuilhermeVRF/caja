@@ -169,6 +169,13 @@ export interface VaSummary {
   breakdown: Record<string, number>;
 }
 
+export interface ConversationSummary {
+  id: number;
+  title: string | null;
+  created_at: string;
+  last_message_at: string;
+}
+
 export interface ChatImage {
   media_type: "image/jpeg";
   data: string;
@@ -269,6 +276,8 @@ export const api = {
 
   chat: (message: string, conversationId: number | null, image?: ChatImage) =>
     send<ChatReply>("POST", "/chat", { message, conversation_id: conversationId, image: image ?? null }),
+  conversations: () => request<ConversationSummary[]>("/chat/conversations"),
+  deleteConversation: (id: number) => send<void>("DELETE", `/chat/conversations/${id}`),
   conversation: (id: number) =>
     request<{ id: number; messages: { role: "user" | "assistant"; text: string }[] }>(`/chat/conversations/${id}`),
 };

@@ -836,6 +836,36 @@ p {
   padding: 16px;
 }
 
+.conversation-row {
+  padding-right: 4px;
+}
+
+.conversation-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conversation-row .title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-row.current .title {
+  font-weight: 800;
+}
+
 .chat-page .chat-log {
   padding: 16px 0;
 }
@@ -920,6 +950,10 @@ p {
 
 .chat-page .chat-attachment {
   padding: 8px 0 0;
+}
+
+.chat-form[hidden] {
+  display: none;
 }
 
 .chat-page .chat-form {
