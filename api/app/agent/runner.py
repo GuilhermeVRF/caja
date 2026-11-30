@@ -1,7 +1,9 @@
 """Agent loop: one user turn of the Cajá chat, including tool calls.
 
-History is append-only and stored verbatim, so thinking blocks are replayed
-unchanged on later turns. A turn is only persisted when it completes.
+History is stored verbatim and thinking blocks are replayed on later turns. The
+API rejects a replayed block whose prefix changed (system prompt or tools after a
+deploy, or a receipt photo swapped for a placeholder), so requests ask it to drop
+those blocks instead of failing. A turn is only persisted when it completes.
 """
 
 import logging
@@ -20,6 +22,8 @@ logger = logging.getLogger(__name__)
 MAX_TOOL_ROUNDS = 12
 MAX_TOKENS = 16000
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01"
+THINKING = {"type": "adaptive", "block_binding": {"prefix_mismatch_behavior": "drop_block"}}
 IMAGE_PLACEHOLDER = "[Foto de cupom fiscal enviada]"
 
 SYSTEM_PROMPT = """Você é o assistente do Cajá, um app pessoal de dieta que cabe no vale-alimentação (VA) do usuário. Converse em português do Brasil, de forma direta e amigável.
@@ -118,9 +122,10 @@ def _create_message(client: anthropic.Anthropic, messages: list[dict]):
             system=SYSTEM_PROMPT,
             tools=TOOLS,
             messages=messages,
+            thinking=THINKING,
             output_config={"effort": settings.agent_effort},
             cache_control={"type": "ephemeral"},
-            betas=[FALLBACK_BETA],
+            betas=[FALLBACK_BETA, THINKING_BINDING_BETA],
             fallbacks="default",
         )
     except anthropic.AuthenticationError:
