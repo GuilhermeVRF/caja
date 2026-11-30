@@ -119,7 +119,13 @@ export interface ShoppingLine {
   package_price: number | null;
   packages_per_month: number | null;
   price_source: string | null;
+  /** A purchase in the current week (fresh) or month (pantry) included this item. */
+  purchased: boolean;
+  /** Manual check for the period, or `purchased` when the user never toggled it. */
+  checked: boolean;
 }
+
+export type ShoppingListName = "weekly" | "monthly";
 
 export interface ShoppingList {
   weekly: ShoppingLine[];
@@ -251,6 +257,8 @@ export const api = {
   markMeal: (day: string, meal: Meal, done: boolean) => send<void>("PUT", "/today/meals", { day, meal, done }),
 
   shoppingList: () => request<ShoppingList>("/shopping-list"),
+  saveShoppingChecks: (list: ShoppingListName, items: { food_id: string; checked: boolean }[]) =>
+    send<void>("PUT", "/shopping-list/checks", { list, items }),
 
   purchases: (month: string) => request<Purchase[]>(`/purchases?month=${month}`),
   createPurchase: (purchase: PurchaseInput) =>
