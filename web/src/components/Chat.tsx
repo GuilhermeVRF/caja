@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
-import { api, type ChatImage, type ChatReply } from "../api";
+import { api, type ChatImage, type ChatReply, type ConversationSummary } from "../api";
 import { relativeDay } from "../format";
-import { CameraIcon, CloseIcon, CollapseIcon, HistoryIcon, SendIcon, SparkIcon } from "./icons";
+import { CameraIcon, CloseIcon, CollapseIcon, HistoryIcon, SendIcon, SparkIcon, TrashIcon } from "./icons";
 import { MarkdownMessage } from "./MarkdownMessage";
 
 const CONVERSATION_KEY = "caja.conversation";
@@ -177,6 +177,24 @@ export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCol
     setShowHistory(false);
   };
 
+  const deleteConversation = async (id: number) => {
+    if (!window.confirm("Apagar esta conversa? Não dá para desfazer.")) return;
+    setError(null);
+    try {
+      await api.deleteConversation(id);
+      queryClient.setQueryData<ConversationSummary[]>(["conversations"], (current) =>
+        current?.filter((conversation) => conversation.id !== id),
+      );
+      if (id === conversationId) {
+        saveConversation(NEW_CONVERSATION);
+        setConversationId(null);
+        setMessages([]);
+      }
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Não consegui apagar essa conversa.");
+    }
+  };
+
   const pickConversation = async (id: number) => {
     setError(null);
     try {
@@ -226,14 +244,23 @@ export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCol
           {history.data && history.data.length > 0 && (
             <div className="group">
               {history.data.map((conversation) => (
-                <button
+                <div
                   key={conversation.id}
                   className={`group-row conversation-row ${conversation.id === conversationId ? "current" : ""}`}
-                  onClick={() => pickConversation(conversation.id)}
                 >
-                  <span className="grow title">{conversation.title || "Sem título"}</span>
-                  <span className="meta">{relativeDay(conversation.last_message_at)}</span>
-                </button>
+                  <button className="conversation-open" onClick={() => pickConversation(conversation.id)}>
+                    <span className="grow title">{conversation.title || "Sem título"}</span>
+                    <span className="meta">{relativeDay(conversation.last_message_at)}</span>
+                  </button>
+                  <button
+                    className="icon-btn"
+                    onClick={() => deleteConversation(conversation.id)}
+                    aria-label={`Apagar a conversa ${conversation.title || "sem título"}`}
+                    title="Apagar conversa"
+                  >
+                    <TrashIcon size={18} />
+                  </button>
+                </div>
               ))}
             </div>
           )}

@@ -196,3 +196,20 @@ def test_conversations_are_ordered_by_last_message_and_skip_empty(logged_client)
 
     titles = [conversation["title"] for conversation in logged_client.get("/api/chat/conversations").json()]
     assert titles == ["Antiga", "Nova"]
+
+
+def test_delete_conversation_removes_messages_and_rejects_other_users(logged_client):
+    user_id = logged_client.get("/api/auth/me").json()["id"]
+    with SessionLocal() as db:
+        conversation = Conversation(user_id=user_id, title="Apagar")
+        db.add(conversation)
+        db.flush()
+        db.add(ChatMessage(conversation_id=conversation.id, role="user", content="oi"))
+        db.commit()
+        conversation_id = conversation.id
+
+    assert logged_client.delete(f"/api/chat/conversations/{conversation_id}").status_code == 204
+    assert logged_client.get(f"/api/chat/conversations/{conversation_id}").status_code == 404
+    with SessionLocal() as db:
+        assert db.query(ChatMessage).filter_by(conversation_id=conversation_id).count() == 0
+    assert logged_client.delete(f"/api/chat/conversations/{conversation_id}").status_code == 404

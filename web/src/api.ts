@@ -277,6 +277,7 @@ export const api = {
   chat: (message: string, conversationId: number | null, image?: ChatImage) =>
     send<ChatReply>("POST", "/chat", { message, conversation_id: conversationId, image: image ?? null }),
   conversations: () => request<ConversationSummary[]>("/chat/conversations"),
+  deleteConversation: (id: number) => send<void>("DELETE", `/chat/conversations/${id}`),
   conversation: (id: number) =>
     request<{ id: number; messages: { role: "user" | "assistant"; text: string }[] }>(`/chat/conversations/${id}`),
 };

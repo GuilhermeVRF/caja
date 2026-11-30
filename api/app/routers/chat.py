@@ -52,6 +52,13 @@ def list_conversations(profile: CurrentProfile, db: DbSession) -> list[dict]:
     ]
 
 
+@router.delete("/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_conversation(conversation_id: int, profile: CurrentProfile, db: DbSession) -> None:
+    """Delete a conversation and its messages; purchases and drafts made in it are kept."""
+    db.delete(_conversation(db, profile.user_id, conversation_id))
+    db.commit()
+
+
 @router.get("/conversations/{conversation_id}")
 def read_conversation(conversation_id: int, profile: CurrentProfile, db: DbSession) -> dict:
     """Return the visible messages (user text and assistant text) of a conversation."""

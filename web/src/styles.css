@@ -837,7 +837,16 @@ p {
 }
 
 .conversation-row {
-  width: 100%;
+  padding-right: 4px;
+}
+
+.conversation-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
   border: 0;
   background: none;
   font: inherit;
