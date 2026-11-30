@@ -1325,6 +1325,14 @@ button.group-row,
   border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
+  /* The bubble breaks anywhere; inside tables that squeezes the first column to one letter. */
+  overflow-wrap: normal;
+}
+
+/* Keep the label column readable; a table wider than the bubble scrolls sideways. */
+.markdown th:first-child,
+.markdown td:first-child {
+  min-width: 9rem;
 }
 
 /* Labels in the first column may wrap; numbers and prices stay on one line. */
