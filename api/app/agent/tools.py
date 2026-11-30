@@ -17,6 +17,7 @@ from app.models import Food, Menu, Profile, Purchase
 from app.routers.va import register_purchase
 from app.schemas import MenuItemIn, PurchaseIn
 from app.services import (
+    annotate_shopping_status,
     current_prices,
     evaluate_entries,
     get_menu,
@@ -78,7 +79,7 @@ TOOLS = [
     },
     {
         "name": "get_shopping_list",
-        "description": "Lista de compras derivada do cardápio ativo: price_item_id, nome, categoria, unidade de compra, quantidade semanal e produto/embalagem de referência. Use para cruzar itens de um cupom fiscal com o que estava planejado.",
+        "description": "Lista de compras derivada do cardápio ativo: price_item_id, nome, categoria, unidade de compra, quantidade semanal, produto/embalagem de referência e checked (já comprado ou marcado na semana, para perecíveis, ou no mês, para os demais). Use para cruzar itens de um cupom fiscal com o que estava planejado e para dizer o que falta comprar.",
         "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
         "strict": True,
     },
@@ -239,7 +240,11 @@ def _get_shopping_list(context: AgentContext, _: dict) -> dict:
     if menu is None:
         raise ToolError("Não há cardápio ativo, então não há lista de compras. Use list_foods para cruzar os itens.")
     lines = nutrition.shopping_list(menu_entries(menu), load_foods(context.db), current_prices(context.db, context.profile.user_id))
-    keys = ("price_item_id", "name", "category", "unit", "weekly_amount", "product", "package")
+    today = date.today()
+    for list_name in ("weekly", "monthly"):
+        list_lines = [line for line in lines if (line["category"] == "perishable") == (list_name == "weekly")]
+        annotate_shopping_status(context.db, context.profile.user_id, list_name, list_lines, today)
+    keys = ("price_item_id", "name", "category", "unit", "weekly_amount", "product", "package", "checked")
     return {"columns": list(keys), "items": [[line[key] for key in keys] for line in lines]}
 
 

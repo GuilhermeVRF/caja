@@ -199,6 +199,25 @@ class PurchaseItem(Base):
     purchase: Mapped[Purchase] = relationship(back_populates="items")
 
 
+class ShoppingCheck(Base):
+    """A manual check on a shopping-list line for one period.
+
+    Overrides the status derived from purchases: ``checked=False`` keeps a
+    bought item unchecked, ``checked=True`` marks one bought elsewhere.
+    """
+
+    __tablename__ = "shopping_checks"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    list: Mapped[str] = mapped_column(String(10), primary_key=True)
+    period_start: Mapped[date] = mapped_column(Date, primary_key=True)
+    food_id: Mapped[str] = mapped_column(ForeignKey("foods.id", ondelete="CASCADE"), primary_key=True)
+    checked: Mapped[bool] = mapped_column(Boolean)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (CheckConstraint("list IN ('weekly', 'monthly')", name="ck_shopping_checks_list"),)
+
+
 class VaMonth(Base):
     """Meal-voucher credit for a month, overriding the profile default."""
 
@@ -248,6 +267,7 @@ __all__ = [
     "Profile",
     "Purchase",
     "PurchaseItem",
+    "ShoppingCheck",
     "User",
     "VaMonth",
 ]

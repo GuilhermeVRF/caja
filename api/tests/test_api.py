@@ -139,3 +139,44 @@ def test_chat_rejects_invalid_content(logged_client):
 def test_chat_accepts_image_without_text(logged_client):
     response = logged_client.post("/api/chat", json={"message": "", "image": {"media_type": "image/jpeg", "data": "aGk="}})
     assert response.status_code == 503
+
+
+def _line(shopping, list_name, food_id):
+    return next(line for line in shopping[list_name] if line["food_id"] == food_id)
+
+
+def test_shopping_list_marks_purchased_items_and_keeps_manual_checks(logged_client):
+    shopping = logged_client.get("/api/shopping-list").json()
+    assert not any(line["checked"] for line in shopping["weekly"] + shopping["monthly"])
+    fresh = shopping["weekly"][0]
+    pantry = shopping["monthly"][0]
+
+    logged_client.post(
+        "/api/purchases",
+        json={
+            "day": date.today().isoformat(),
+            "total": 10,
+            "items": [{"item_id": fresh["price_item_id"], "description": fresh["name"], "total_price": 10}],
+        },
+    )
+    shopping = logged_client.get("/api/shopping-list").json()
+    assert _line(shopping, "weekly", fresh["food_id"])["purchased"]
+    assert _line(shopping, "weekly", fresh["food_id"])["checked"]
+
+    response = logged_client.put(
+        "/api/shopping-list/checks", json={"list": "weekly", "items": [{"food_id": fresh["food_id"], "checked": False}]}
+    )
+    assert response.status_code == 204
+    logged_client.put("/api/shopping-list/checks", json={"list": "monthly", "items": [{"food_id": pantry["food_id"], "checked": True}]})
+
+    shopping = logged_client.get("/api/shopping-list").json()
+    unchecked = _line(shopping, "weekly", fresh["food_id"])
+    assert unchecked["purchased"] and not unchecked["checked"]
+    assert _line(shopping, "monthly", pantry["food_id"])["checked"]
+
+
+def test_shopping_checks_reject_unknown_food_and_list(logged_client):
+    unknown_food = {"list": "weekly", "items": [{"food_id": "lagosta", "checked": True}]}
+    unknown_list = {"list": "daily", "items": [{"food_id": "ovo", "checked": True}]}
+    assert logged_client.put("/api/shopping-list/checks", json=unknown_food).status_code == 422
+    assert logged_client.put("/api/shopping-list/checks", json=unknown_list).status_code == 422

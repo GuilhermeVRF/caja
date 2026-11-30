@@ -90,6 +90,21 @@ class MealLogIn(BaseModel):
     done: bool
 
 
+ShoppingListName = Literal["weekly", "monthly"]
+
+
+class ShoppingCheckIn(BaseModel):
+    food_id: str = Field(min_length=1, max_length=40)
+    checked: bool
+
+
+class ShoppingChecksIn(BaseModel):
+    """Manual checks for the current period of one shopping list."""
+
+    list: ShoppingListName
+    items: list[ShoppingCheckIn] = Field(min_length=1, max_length=200)
+
+
 class PurchaseItemIn(BaseModel):
     item_id: str | None = None
     description: str = Field(min_length=1, max_length=200)

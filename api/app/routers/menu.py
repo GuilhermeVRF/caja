@@ -1,22 +1,25 @@
 """Weekly menu, today's meals, shopping list and foods catalogue."""
 
-from datetime import date, timedelta
+from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import delete, select
 
 from app import nutrition
 from app.models import Food, MealLog, Menu
-from app.schemas import FoodOut, MealLogIn, MenuItemOut, MenuOut, MenuUpdate
+from app.schemas import FoodOut, MealLogIn, MenuItemOut, MenuOut, MenuUpdate, ShoppingChecksIn
 from app.security import CurrentProfile, DbSession
 from app.services import (
     activate_menu,
+    annotate_shopping_status,
     current_prices,
     evaluate_entries,
     get_menu,
     load_foods,
     menu_entries,
     replace_menu_items,
+    save_shopping_checks,
+    week_start,
 )
 
 router = APIRouter(prefix="/api", tags=["menu"])
@@ -188,13 +191,28 @@ def shopping_list(profile: CurrentProfile, db: DbSession) -> dict:
     menu = get_menu(db, profile.user_id, "active")
     if menu is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nenhum cardápio ativo.")
+    today = date.today()
     lines = nutrition.shopping_list(menu_entries(menu), load_foods(db), current_prices(db, profile.user_id))
     weekly = [line for line in lines if line["category"] == "perishable"]
     monthly = [line for line in lines if line["category"] != "perishable"]
+    annotate_shopping_status(db, profile.user_id, "weekly", weekly, today)
+    annotate_shopping_status(db, profile.user_id, "monthly", monthly, today)
     return {
         "weekly": weekly,
         "monthly": monthly,
         "weekly_fresh_cost": round(sum(line["weekly_cost"] or 0 for line in weekly), 2),
         "monthly_pantry_cost": round(sum(line["monthly_cost"] or 0 for line in monthly), 2),
-        "week_of": (date.today() - timedelta(days=date.today().weekday())).isoformat(),
+        "week_of": week_start(today).isoformat(),
     }
+
+
+@router.put("/shopping-list/checks", status_code=status.HTTP_204_NO_CONTENT)
+def save_checks(payload: ShoppingChecksIn, profile: CurrentProfile, db: DbSession) -> None:
+    """Check or uncheck shopping-list lines for the current week or month."""
+    known = load_foods(db)
+    unknown = sorted({item.food_id for item in payload.items if item.food_id not in known})
+    if unknown:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"food_id desconhecido: {', '.join(unknown)}")
+    checks = {item.food_id: item.checked for item in payload.items}
+    save_shopping_checks(db, profile.user_id, payload.list, checks, date.today())
+    db.commit()
