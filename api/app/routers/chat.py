@@ -3,7 +3,7 @@
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
-from app.agent.runner import AgentUnavailable, run_turn
+from app.agent.runner import IMAGE_PLACEHOLDER, AgentUnavailable, run_turn
 from app.models import Conversation
 from app.schemas import ChatIn, ChatOut
 from app.security import CurrentProfile, DbSession
@@ -16,7 +16,7 @@ def send_message(payload: ChatIn, profile: CurrentProfile, db: DbSession) -> Cha
     """Send a message to the agent, creating a conversation when none is given."""
     conversation = _conversation(db, profile.user_id, payload.conversation_id)
     try:
-        reply, actions = run_turn(db, profile, conversation, payload.message)
+        reply, actions = run_turn(db, profile, conversation, payload.message, payload.image)
     except AgentUnavailable as error:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from None
     return ChatOut(conversation_id=conversation.id, reply=reply, actions=actions)
@@ -56,5 +56,17 @@ def read_conversation(conversation_id: int, profile: CurrentProfile, db: DbSessi
 
 def _visible_text(role: str, content: list | str) -> str:
     if isinstance(content, str):
-        return content.split("\n", 1)[1] if role == "user" and content.startswith("[Hoje:") else content
-    return "\n\n".join(block.get("text", "") for block in content if block.get("type") == "text").strip()
+        return _strip_date_prefix(role, content)
+    texts = []
+    for block in content:
+        if block.get("type") != "text":
+            continue
+        text = block.get("text", "")
+        texts.append("📷 Cupom fiscal" if text == IMAGE_PLACEHOLDER else _strip_date_prefix(role, text))
+    return "\n\n".join(text for text in texts if text).strip()
+
+
+def _strip_date_prefix(role: str, text: str) -> str:
+    if role == "user" and text.startswith("[Hoje:"):
+        return text.split("\n", 1)[1] if "\n" in text else ""
+    return text

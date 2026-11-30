@@ -1,10 +1,12 @@
 """Request and response schemas."""
 
+import base64
+import binascii
 from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 Meal = Literal["breakfast", "lunch", "snack", "dinner"]
 Goal = Literal["lose", "maintain", "gain", "recomp"]
@@ -144,9 +146,32 @@ class PriceIn(BaseModel):
     source: str = Field(default="Preço informado", max_length=200)
 
 
+class ImageIn(BaseModel):
+    """A photo attached to a chat message, such as a store receipt."""
+
+    media_type: Literal["image/jpeg", "image/png", "image/webp"]
+    data: str = Field(min_length=1, max_length=5_000_000, description="Base64 without the data: prefix.")
+
+    @field_validator("data")
+    @classmethod
+    def _valid_base64(cls, value: str) -> str:
+        try:
+            base64.b64decode(value, validate=True)
+        except binascii.Error:
+            raise ValueError("Imagem inválida: esperado base64.") from None
+        return value
+
+
 class ChatIn(BaseModel):
-    message: str = Field(min_length=1, max_length=4000)
+    message: str = Field(default="", max_length=4000)
     conversation_id: int | None = None
+    image: ImageIn | None = None
+
+    @model_validator(mode="after")
+    def _require_content(self) -> "ChatIn":
+        if not self.message.strip() and self.image is None:
+            raise ValueError("Envie uma mensagem ou uma imagem.")
+        return self
 
 
 class ChatOut(BaseModel):

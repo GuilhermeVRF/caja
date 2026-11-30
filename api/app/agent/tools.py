@@ -77,6 +77,12 @@ TOOLS = [
         "strict": True,
     },
     {
+        "name": "get_shopping_list",
+        "description": "Lista de compras derivada do cardápio ativo: price_item_id, nome, categoria, unidade de compra, quantidade semanal e produto/embalagem de referência. Use para cruzar itens de um cupom fiscal com o que estava planejado.",
+        "input_schema": {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+        "strict": True,
+    },
+    {
         "name": "get_menu",
         "description": "Cardápio ativo (ou rascunho) da semana, com a avaliação de macros por dia, média, custo semanal e mensal.",
         "input_schema": {
@@ -228,6 +234,15 @@ def _list_foods(context: AgentContext, _: dict) -> dict:
     return {"columns_per_100": ["kcal", "protein_g", "carbs_g", "fat_g"], "foods": foods}
 
 
+def _get_shopping_list(context: AgentContext, _: dict) -> dict:
+    menu = get_menu(context.db, context.profile.user_id, "active")
+    if menu is None:
+        raise ToolError("Não há cardápio ativo, então não há lista de compras. Use list_foods para cruzar os itens.")
+    lines = nutrition.shopping_list(menu_entries(menu), load_foods(context.db), current_prices(context.db, context.profile.user_id))
+    keys = ("price_item_id", "name", "category", "unit", "weekly_amount", "product", "package")
+    return {"columns": list(keys), "items": [[line[key] for key in keys] for line in lines]}
+
+
 def _get_menu(context: AgentContext, tool_input: dict) -> dict:
     menu = get_menu(context.db, context.profile.user_id, tool_input["status"])
     if menu is None:
@@ -350,6 +365,7 @@ def _parse_month(raw: str | None) -> date:
 HANDLERS = {
     "get_profile": _get_profile,
     "list_foods": _list_foods,
+    "get_shopping_list": _get_shopping_list,
     "get_menu": _get_menu,
     "evaluate_menu": _evaluate_menu,
     "save_menu_draft": _save_menu_draft,
