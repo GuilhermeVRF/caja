@@ -793,6 +793,39 @@ p {
   }
 }
 
+/* Confirmation dialog: centred on every screen size, above sheets. */
+.dialog-backdrop {
+  z-index: 60;
+  place-items: center;
+  padding: 16px;
+}
+
+.dialog {
+  width: min(400px, 100%);
+  padding: 22px 20px 18px;
+  border-radius: 24px;
+  background: var(--cream);
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 10px;
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.dialog p {
+  margin: 0;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
 /* Chat */
 .chat {
   display: flex;
