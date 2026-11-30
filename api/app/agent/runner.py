@@ -13,12 +13,14 @@ from sqlalchemy.orm import Session
 from app.agent.tools import TOOLS, AgentContext, ToolError, run_tool
 from app.config import get_settings
 from app.models import ChatMessage, Conversation, Profile
+from app.schemas import ImageIn
 
 logger = logging.getLogger(__name__)
 
 MAX_TOOL_ROUNDS = 12
 MAX_TOKENS = 16000
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+IMAGE_PLACEHOLDER = "[Foto de cupom fiscal enviada]"
 
 SYSTEM_PROMPT = """Você é o assistente do Cajá, um app pessoal de dieta que cabe no vale-alimentação (VA) do usuário. Converse em português do Brasil, de forma direta e amigável.
 
@@ -27,6 +29,8 @@ Você ajuda em duas frentes:
 2. Acompanhar os gastos do VA: registrar compras que o usuário contar, informar saldo e projeção, comparar o gasto com o planejado e apontar desvios.
 
 Macros, custos e saldos vêm sempre das ferramentas; não estime de cabeça nem invente preços ou alimentos fora do catálogo. Quantidades seguem a unidade do alimento: gramas no peso cru como comprado (com osso ou casca), unidades para ovos e ml para líquidos. Ao registrar uma compra, confirme os valores que o usuário informou; se faltar o total ou a data, pergunte.
+
+Foto de cupom fiscal: quando o usuário mandar a foto de um cupom, leia loja, data, total e cada item (descrição, quantidade, unidade, valor). Chame get_shopping_list e list_foods e associe cada linha a um price_item_id quando for claramente o mesmo alimento. Converta a quantidade para kg, L ou un usando o tamanho da embalagem da descrição (ex.: "ARROZ 5KG" 1 UN = 5 kg); sem esse dado, use quantidade e unidade null. Responda com uma prévia em tabela (item do cupom | casou com | qtd | valor | status: na lista, catálogo ou novo), confira se a soma bate com o total do cupom e cite itens da lista que não aparecem. Não registre nada antes do ok explícito do usuário; depois do ok, chame register_purchase com os itens da prévia, usando item_id null para os novos. A imagem não fica salva no histórico, então a prévia precisa trazer todos os dados necessários para o registro. Se a foto estiver ilegível ou não for um cupom fiscal, diga isso e peça outra.
 
 Responda de forma curta. O chat exibe Markdown: use negrito para valores importantes, listas curtas para itens e tabela apenas para comparar opções; evite títulos.
 
@@ -37,14 +41,19 @@ class AgentUnavailable(Exception):
     """Raised when the agent cannot run (missing key, API failure, refusal)."""
 
 
-def run_turn(db: Session, profile: Profile, conversation: Conversation, user_text: str) -> tuple[str, list[dict]]:
+def run_turn(
+    db: Session, profile: Profile, conversation: Conversation, user_text: str, image: ImageIn | None = None
+) -> tuple[str, list[dict]]:
     """Run one chat turn and persist it.
 
     Args:
         db: Open session; committed by this function on success.
         profile: Profile of the user chatting.
         conversation: Conversation the turn belongs to.
-        user_text: What the user typed.
+        user_text: What the user typed; may be empty when an image is sent.
+        image: Optional photo (a store receipt) sent with the message. It is
+            shown to the model during this turn only and replaced by a text
+            placeholder in the stored history.
 
     Returns:
         The assistant's final text and the actions taken (draft saved, purchase registered).
@@ -59,7 +68,7 @@ def run_turn(db: Session, profile: Profile, conversation: Conversation, user_tex
     client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
     context = AgentContext(db=db, profile=profile)
     history = [{"role": message.role, "content": message.content} for message in conversation.messages]
-    new_messages: list[dict] = [{"role": "user", "content": f"[Hoje: {date.today().isoformat()}]\n{user_text}"}]
+    new_messages: list[dict] = [{"role": "user", "content": _user_content(user_text, image)}]
 
     for _ in range(MAX_TOOL_ROUNDS):
         response = _create_message(client, history + new_messages)
@@ -82,6 +91,22 @@ def run_turn(db: Session, profile: Profile, conversation: Conversation, user_tex
 
     db.rollback()
     raise AgentUnavailable("O assistente não terminou a tarefa a tempo. Tente um pedido mais específico.")
+
+
+def _user_content(user_text: str, image: ImageIn | None) -> str | list[dict]:
+    text = f"[Hoje: {date.today().isoformat()}]\n{user_text}"
+    if image is None:
+        return text
+    return [
+        {"type": "image", "source": {"type": "base64", "media_type": image.media_type, "data": image.data}},
+        {"type": "text", "text": text},
+    ]
+
+
+def _without_images(content: str | list[dict]) -> str | list[dict]:
+    if isinstance(content, str):
+        return content
+    return [{"type": "text", "text": IMAGE_PLACEHOLDER} if block.get("type") == "image" else block for block in content]
 
 
 def _create_message(client: anthropic.Anthropic, messages: list[dict]):
@@ -126,7 +151,8 @@ def _final_text(response) -> str:
 
 def _persist(db: Session, conversation: Conversation, new_messages: list[dict], user_text: str) -> None:
     if conversation.title is None:
-        conversation.title = user_text[:80]
+        conversation.title = user_text.strip()[:80] or "Cupom fiscal"
     for message in new_messages:
-        db.add(ChatMessage(conversation_id=conversation.id, role=message["role"], content=message["content"]))
+        content = _without_images(message["content"]) if message["role"] == "user" else message["content"]
+        db.add(ChatMessage(conversation_id=conversation.id, role=message["role"], content=content))
     db.commit()

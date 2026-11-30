@@ -14,6 +14,7 @@ import type { Meal } from "../api";
 
 export {
   Beef as ProteinIcon,
+  Camera as CameraIcon,
   CalendarDays as CalendarIcon,
   CalendarDays as DaysIcon,
   ChevronLeft as ChevronLeftIcon,

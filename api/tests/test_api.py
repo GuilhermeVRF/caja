@@ -116,3 +116,26 @@ def test_agent_saves_valid_draft_and_api_applies_it(agent_context, logged_client
 def test_agent_tool_rejects_unknown_food_id(agent_context):
     with pytest.raises(ToolError, match="desconhecido"):
         run_tool(agent_context, "evaluate_menu", {"items": [{"weekday": 0, "meal": "lunch", "food_id": "lagosta", "quantity": 1}]})
+
+
+def test_agent_shopping_list_has_price_item_ids(agent_context):
+    result = json.loads(run_tool(agent_context, "get_shopping_list", {}))
+    lines = [dict(zip(result["columns"], row)) for row in result["items"]]
+    assert lines and all(line["price_item_id"] for line in lines)
+
+
+def test_chat_rejects_invalid_content(logged_client):
+    invalid_payloads = [
+        {"message": ""},
+        {"message": "   "},
+        {"message": "", "image": {"media_type": "image/gif", "data": "aGk="}},
+        {"message": "", "image": {"media_type": "image/jpeg", "data": "não é base64"}},
+        {"message": "", "image": {"media_type": "image/jpeg", "data": "a" * 5_000_004}},
+    ]
+    for payload in invalid_payloads:
+        assert logged_client.post("/api/chat", json=payload).status_code == 422, payload
+
+
+def test_chat_accepts_image_without_text(logged_client):
+    response = logged_client.post("/api/chat", json={"message": "", "image": {"media_type": "image/jpeg", "data": "aGk="}})
+    assert response.status_code == 503
