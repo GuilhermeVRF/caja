@@ -14,7 +14,7 @@ import {
 } from "../components/icons";
 import type { LucideIcon } from "lucide-react";
 import { PurchaseForm } from "../components/PurchaseForm";
-import { ErrorBox, Loading, Progress, Sheet, useToast } from "../components/ui";
+import { ErrorBox, Loading, Progress, Sheet, useConfirm, useToast } from "../components/ui";
 import { brl, CATEGORY_LABELS, monthName, monthStart } from "../format";
 
 function shiftMonth(iso: string, delta: number): string {
@@ -25,6 +25,7 @@ function shiftMonth(iso: string, delta: number): string {
 export function VaPage() {
   const queryClient = useQueryClient();
   const toast = useToast();
+  const confirm = useConfirm();
   const [month, setMonth] = useState(monthStart(new Date()));
   const [registering, setRegistering] = useState(false);
   const [editingCredit, setEditingCredit] = useState(false);
@@ -117,7 +118,15 @@ export function VaPage() {
               className="icon-btn"
               aria-label="Remover compra"
               style={{ color: "var(--muted)" }}
-              onClick={() => window.confirm("Remover esta compra?") && remove.mutate(purchase.id)}
+              onClick={async () => {
+                const confirmed = await confirm({
+                  title: "Remover esta compra?",
+                  message: `${purchase.store ?? "Compra"} · ${brl(Number(purchase.total))}. O saldo do VA e a lista de compras são recalculados.`,
+                  confirmLabel: "Remover",
+                  tone: "danger",
+                });
+                if (confirmed) remove.mutate(purchase.id);
+              }}
             >
               <TrashIcon width={16} height={16} />
             </button>

@@ -5,6 +5,7 @@ import { api, type ChatImage, type ChatReply, type ConversationSummary } from ".
 import { relativeDay } from "../format";
 import { CameraIcon, CloseIcon, CollapseIcon, HistoryIcon, SendIcon, SparkIcon, TrashIcon } from "./icons";
 import { MarkdownMessage } from "./MarkdownMessage";
+import { useConfirm } from "./ui";
 
 const CONVERSATION_KEY = "caja.conversation";
 /** Stored instead of an id after "Nova conversa", so this device stays on a blank chat. */
@@ -76,6 +77,7 @@ function saveConversation(value: number | typeof NEW_CONVERSATION) {
 
 export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCollapse?: () => void }) {
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -178,7 +180,13 @@ export function Chat({ variant, onCollapse }: { variant: "panel" | "page"; onCol
   };
 
   const deleteConversation = async (id: number) => {
-    if (!window.confirm("Apagar esta conversa? Não dá para desfazer.")) return;
+    const confirmed = await confirm({
+      title: "Apagar esta conversa?",
+      message: "As mensagens são apagadas de vez. Compras e rascunhos feitos nela continuam salvos.",
+      confirmLabel: "Apagar",
+      tone: "danger",
+    });
+    if (!confirmed) return;
     setError(null);
     try {
       await api.deleteConversation(id);
